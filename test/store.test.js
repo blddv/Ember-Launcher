@@ -76,3 +76,10 @@ test('store: accountId стабилен по uuid и типу+нику', () => {
   assert.strictEqual(store.accountId({ type: 'elyby', uuid: 'abc' }), 'elyby:abc');
   assert.strictEqual(store.accountId({ type: 'offline', username: 'P' }), 'offline:P');
 });
+
+test('store: удаление возвращает аккаунт для завершения сессии', () => {
+  const acc = store.addAccount({ type: 'elyby', username: 'Logout', uuid: 'logout-test', accessToken: 'session' });
+  const removed = store.removeAccount(acc.id);
+  assert.strictEqual(removed.accessToken, 'session');
+  assert.strictEqual(store.accountById(acc.id), null);
+});

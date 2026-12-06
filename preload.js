@@ -81,14 +81,6 @@ contextBridge.exposeInMainWorld('ember', {
     msWait: () => inv('auth:msWait'),
     msCancel: () => inv('auth:msCancel'),
   },
-  skins: {
-    sources: () => inv('skins:sources'),
-    catalog: () => inv('skins:catalog'),
-    search: (source, query) => inv('skins:search', { source, query }),
-    current: (accountId) => inv('skins:current', { accountId }),
-    apply: (accountId, opts) => inv('skins:apply', { accountId, ...opts }),
-    pickImage: () => inv('skins:pickImage'),
-  },
   update: {
     check: () => inv('update:check'),
     download: asset => inv('update:download', asset),

@@ -1,3 +1,4 @@
+(() => {
 // Каркас интерфейса: обложка, боковая панель, переключение и отрисовка вкладок.
 const EMB = (window.EMB = window.EMB || {});
 const { t } = EMB;
@@ -66,10 +67,16 @@ EMB.renderSidebarFoot = function renderSidebarFoot() {
 EMB.setView = function setView(v) {
   EMB.state.view = v;
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.nav === v));
-  // Сразу показываем «Ищу…», а не пустую выдачу, пока поиск не стартовал
-  if (v === 'mods' && !EMB.state.search.items.length) EMB.state.search.loading = true;
+  // Не создаём устаревшие сотни карточек непосредственно перед новым поиском.
+  if (v === 'mods' && !EMB.search.canReuse()) {
+    EMB.state.search.items = [];
+    EMB.state.search.loading = EMB.state.search.source !== 'link';
+  }
   EMB.renderView();
-  if (v === 'mods') EMB.search.run(true);
+  if (v === 'mods') {
+    if (EMB.search.canReuse()) EMB.search.refreshStates(EMB.state.search.seq);
+    else EMB.search.run(true);
+  }
   if (v === 'screens') EMB.loadScreens();
   if (v === 'rust') EMB.rustView.loadPage();
 };
@@ -99,3 +106,4 @@ EMB.renderBusy = function renderBusy() {
   const hp = EMB.$('#home-progress');
   if (hp) hp.innerHTML = EMB.progressHTML(EMB.state.progress);
 };
+})();

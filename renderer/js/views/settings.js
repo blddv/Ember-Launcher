@@ -1,3 +1,4 @@
+(() => {
 // Вкладка «Настройки»: производительность, окно, источники, обновления,
 // Orange Visuals, папка данных и выбор языка интерфейса.
 const EMB = (window.EMB = window.EMB || {});
@@ -9,6 +10,9 @@ EMB.views.settings = function viewSettings() {
   const s = EMB.state.settings;
   const ov = s.orangeVisuals;
   const perf = s.perf || { preset: 'standard', installMods: true };
+  const version = EMB.state.info && EMB.state.info.bundledModVersion || '';
+  const parts = version.split('.').map(Number);
+  const presenceAvailable = parts.length >= 2 && (parts[0] > 1 || (parts[0] === 1 && parts[1] >= 7));
   const sw = (id, label, desc, checked) => `
     <div class="switch">
       <div class="lbl"><b>${label}</b><span>${desc}</span></div>
@@ -19,8 +23,8 @@ EMB.views.settings = function viewSettings() {
   const presetCards = ['standard', 'optimized', 'potato'].map(p => `
       <label class="preset ${p === 'potato' ? 'potato' : ''}">
         <input type="radio" name="preset" value="${p}" ${perf.preset === p ? 'checked' : ''}>
-        <b>${EMB.esc(EMB.PERF_LABEL[p])}</b>
-        <span>${EMB.esc(EMB.PERF_DESC[p])}</span>
+        <b>${EMB.esc(t(EMB.PERF_LABEL[p]))}</b>
+        <span>${EMB.esc(t(EMB.PERF_DESC[p]))}</span>
       </label>`).join('');
 
   const u = EMB.state.update;
@@ -41,7 +45,7 @@ EMB.views.settings = function viewSettings() {
             ? `<span class="hint">${t('Загрузка обновления…')}</span>`
             : `<button class="btn" data-act="update-check">${EMB.icon('refresh')} ${t('Проверить обновления')}</button>`}
       </div>
-      ${u.downloading ? `<div class="progress" style="margin-top:14px"><div class="meta"><span>${t('Загрузка')}</span><b>${u.progress && u.progress.total ? Math.min(100, Math.round((u.progress.received / u.progress.total) * 100)) : ''}%</b></div><div class="bar"><i style="width:${u.progress && u.progress.total ? Math.min(100, Math.round((u.progress.received / u.progress.total) * 100)) : 30}%"></i></div></div>` : ''}
+      ${u.downloading ? `<div class="progress" style="margin-top:14px"><div class="meta"><span>${t('Загрузка')}</span><b id="update-progress-value">${u.progress && u.progress.total ? Math.min(100, Math.round((u.progress.received / u.progress.total) * 100)) : ''}%</b></div><div class="bar"><i id="update-progress-bar" style="width:${u.progress && u.progress.total ? Math.min(100, Math.round((u.progress.received / u.progress.total) * 100)) : 30}%"></i></div></div>` : ''}
       ${u.available ? `<div class="row" style="margin-top:12px">
         ${u.downloaded
           ? `<button class="btn primary" data-act="update-install">${EMB.icon('check')} ${t('Установить {v} и перезапустить', { v: EMB.esc(u.latest) })}</button>
@@ -125,6 +129,12 @@ EMB.views.settings = function viewSettings() {
         <div class="set-grid">
           <div>
             ${sw('ov-enabled', t('Включить мод'), t('Ставится и обновляется при запуске. Выключено — удаляется из сборок'), ov.enabled)}
+            ${!presenceAvailable ? `<div class="note warn">${t('Для меток нужен Orange Visuals 1.7.0 или новее. Пересоберите мод перед запуском лаунчера.')}</div>` : ''}
+            ${sw('ov-presence', t('Метки игроков EMBER'), t('Добровольная отправка UUID и хеша адреса сервера выбранному сервису; метки не подтверждают личность'), ov.presenceEnabled)}
+            <div class="field" style="margin-top:12px"><label>${t('HTTPS-адрес сервиса присутствия')}</label>
+              <input class="input" id="ov-presence-url" placeholder="https://example.org/v1/presence" value="${EMB.esc(ov.presenceUrl || '')}" spellcheck="false">
+              <div class="hint">${t('Оба игрока должны включить функцию и указать один сервис. Он видит ваш IP и может определить сервер по хешу. Пароли и токены не отправляются. Изменения вступают в силу при следующем запуске игры.')}</div>
+            </div>
             ${sw('ov-fps', t('Счётчик FPS'), t('FPS в углу экрана (угол меняется в меню мода)'), ov.hudFps)}
             ${sw('ov-coords', t('Координаты'), t('XYZ текущего положения'), ov.hudCoords)}
             ${sw('ov-np', t('Сейчас играет поверх экрана'), t('Название трека и эквалайзер вверху экрана'), ov.hudNowPlaying)}
@@ -145,7 +155,7 @@ EMB.views.settings = function viewSettings() {
             ${sw('ov-music', t('Музыка в игре'), t('Мод проигрывает треки из папки ниже. Громкость — в меню Orange Visuals'), ov.music)}
             <div class="field" style="margin-top:14px"><label>${t('Папка с музыкой')}</label>
               <div class="row" style="flex-wrap:nowrap">
-                <input class="input grow mono" value="${EMB.esc(ov.musicFolder || EMB.state.musicFolder || '')}" readonly>
+                <input id="music-folder" class="input grow mono" value="${EMB.esc(ov.musicFolder || EMB.state.musicFolder || '')}" readonly>
                 <button class="btn" data-act="pick-music">${t('Выбрать…')}</button>
               </div>
               <div class="hint">${t('mp3, ogg, wav. Вложенные папки тоже читаются (до трёх уровней).')}</div>
@@ -183,3 +193,4 @@ EMB.settingsView.setOvKey = async function setOvKey(field, code) {
   }
   EMB.renderView();
 };
+})();

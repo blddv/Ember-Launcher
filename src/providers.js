@@ -8,6 +8,7 @@ const store = require('./store');
 const instances = require('./instances');
 const managed = require('./managed');
 const installed = require('./installed');
+const { scanJarsAsync } = require('./jar-scan-async');
 const horizon = require('./horizon');
 const { label, MR_LOADER, CF_LOADER, LABEL } = require('./loaders');
 
@@ -527,8 +528,11 @@ async function installStates(inst, items) {
   if (instances.isRust(inst)) {
     return horizon.states(inst, items).catch(() => ({}));
   }
-  const jars = installed.scanJars(inst);
-  const recs = installed.validRecords(inst, jars);
+  const jars = await scanJarsAsync(path.join(instances.getGameDir(inst), 'mods'));
+  // Снимок получен асинхронно: мод могли установить после начала сканирования.
+  // Не очищаем managed.projects по потенциально устаревшему снимку.
+  const present = new Set(jars.map(j => j.name));
+  const recs = managed.read(inst).projects.filter(p => p.files.length && present.has(p.files[0]));
   const loader = MR_LOADER[inst.loader] || null;
   const checks = [];
   for (const it of items) {

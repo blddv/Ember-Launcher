@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { dirs, defaultBase, readBootstrap } = require('./paths');
 const store = require('./store');
+const { publicSettings, editableSettings } = require('./settings-public');
 const mods = require('./mods');
 const instances = require('./instances');
 const rust = require('./rust');
@@ -22,6 +23,7 @@ function registerAppIpc() {
     windowDrag: require('./linux-backend').WINDOW_DRAG,
     ozone: require('./linux-backend').LINUX_BACKEND.ozone,
     bundledMod: mods.SUPPORTED_VERSIONS,
+    bundledModVersion: mods.bundledVersion(),
     loaders: instances.LOADERS,
     javaLoaders: instances.JAVA_LOADERS,
     rustPlatforms: rust.list(),
@@ -42,16 +44,12 @@ function registerAppIpc() {
   ipcMain.handle('dataDir:reset', () => relocate(defaultBase()));
 
   // Токены аккаунтов интерфейсу не отдаются: в окно уходит только ник, UUID и тип
-  ipcMain.handle('settings:get', () => {
-    const s = store.get();
-    // Старое поле account заменяется массивом accounts; для удобства оставляем и activeAccount
-    s.account = store.activeAccount() ? require('./secure').publicAccount(store.activeAccount()) : null;
-    return s;
-  });
+  ipcMain.handle('settings:get', () => publicSettings(store.get(), store.activeAccount()));
   ipcMain.handle('settings:save', (_e, patch) => {
-    const r = store.patch(patch);
-    if (patch && patch.language) i18n.setLang(patch.language);
-    return r;
+    const safePatch = editableSettings(patch);
+    store.patch(safePatch);
+    if (safePatch.language) i18n.setLang(safePatch.language);
+    return publicSettings(store.get(), store.activeAccount());
   });
 
   ipcMain.handle('clipboard:copy', (_e, text) => {

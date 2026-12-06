@@ -651,6 +651,7 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 
 /* Облегчённый интерфейс для пресета «Очень оптимизировано»: без анимаций и размытия */
 .lite *, .lite *::before, .lite *::after { transition: none !important; animation: none !important; }
+.lite .card, .lite .player { backdrop-filter: none; }
 .lite .modal-bg { backdrop-filter: none; background: rgba(3, 7, 20, .9); }
 .lite .hero::after { display: none; }
 .lite .hero .hero-cover { box-shadow: none; }

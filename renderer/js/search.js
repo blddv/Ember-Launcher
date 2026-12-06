@@ -1,3 +1,4 @@
+(() => {
 // Машинный состояния поиска модов: выдача, бесконечная прокрутка, статусы
 // установленных модов и установка.
 const EMB = (window.EMB = window.EMB || {});
@@ -7,12 +8,20 @@ EMB.search = EMB.search || {};
 EMB.state.installStates = {};
 EMB.search.observer = null;
 
+// Результат может прийти после смены сборки, запроса или страницы.
+let statesRequest = 0;
 EMB.search.refreshInstalled = async function refreshInstalled() {
+  const request = ++statesRequest;
   const inst = EMB.selectedInst();
+  const seq = EMB.state.search.seq;
   const items = (EMB.state.search.items || []).filter(it => it.kind === 'mod');
-  if (!inst || !items.length) { EMB.state.installStates = {}; return; }
+  if (!inst || !items.length) { EMB.state.installStates = {}; return false; }
   const list = items.map(it => ({ source: it.source, id: it.id, slug: it.slug, kind: it.kind, title: it.title }));
-  EMB.state.installStates = await window.ember.mods.states(inst.id, list).catch(() => ({})) || {};
+  const states = await window.ember.mods.states(inst.id, list).catch(() => ({})) || {};
+  const selected = EMB.selectedInst();
+  if (request !== statesRequest || seq !== EMB.state.search.seq || !selected || selected.id !== inst.id) return false;
+  EMB.state.installStates = states;
+  return true;
 };
 EMB.search.installStateOf = it => {
   if (!it || it.kind !== 'mod') return 'none';
@@ -57,22 +66,48 @@ EMB.search.loadMore = async function loadMore() {
   await EMB.search.run(false);
 };
 
-// Статусы установленных модов не должны задерживать выдачу: обновляем их фоном
-// и перерисовываем сетку, сохранив позицию прокрутки
+// Меняем только кнопки и оформление карточек, не пересоздавая картинки и сетку.
 EMB.search.refreshStates = function refreshStates(seq) {
-  EMB.search.refreshInstalled().then(() => {
-    if (seq !== EMB.state.search.seq || EMB.state.view !== 'mods') return;
-    const view = EMB.$('#view');
-    const top = view ? view.scrollTop : 0;
-    EMB.search.renderResults();
-    EMB.search.setupInfinite();
-    if (view) view.scrollTop = top;
+  EMB.search.refreshInstalled().then(applied => {
+    if (!applied || seq !== EMB.state.search.seq || EMB.state.view !== 'mods') return;
+    const grid = EMB.$('#grid');
+    if (!grid) return;
+    for (const card of grid.children) {
+      const idx = Number(card.dataset.idx);
+      const item = EMB.state.search.items[idx];
+      if (!item) continue;
+      const status = EMB.search.installStateOf(item);
+      if (card.dataset.status === status) continue;
+      card.dataset.status = status;
+      card.classList.toggle('installed', status === 'current');
+      card.classList.toggle('outdated', status === 'outdated');
+      const action = card.querySelector('.install-action');
+      if (action) action.innerHTML = EMB.search.actionHTML(item, idx);
+    }
   }).catch(() => {});
+};
+
+// Не запрашиваем и не перестраиваем выдачу повторно при простом возврате на вкладку.
+EMB.search.key = function searchKey() {
+  const s = EMB.state.search;
+  const inst = EMB.selectedInst();
+  return JSON.stringify([s.source, s.kind, s.query, s.onlySameVersion, inst && inst.id, inst && inst.version, inst && inst.loader]);
+};
+EMB.search.canReuse = function canReuse() {
+  const s = EMB.state.search;
+  return !s.loading && !s.error && s.resultKey === EMB.search.key() && Date.now() - s.resultAt < 3 * 60 * 1000;
 };
 
 EMB.search.run = async function runSearch(fresh = true) {
   const s = EMB.state.search;
+  if (fresh) {
+    s.seq++;
+    s.resultKey = null;
+    s.items = []; s.hasMore = false; s.error = ''; s.loading = false;
+    EMB.state.installStates = {};
+  }
   if (s.source === 'link') return;
+  const seq = s.seq;
   const inst = EMB.selectedInst();
   const src = EMB.SOURCES.find(x => x.id === s.source) || { platform: 'java' };
   const rustSource = src.platform === 'rust';
@@ -84,14 +119,9 @@ EMB.search.run = async function runSearch(fresh = true) {
     EMB.search.renderResults();
     return;
   }
-  if (fresh) {
-    s.items = []; s.hasMore = false; s.error = '';
-    s.seq++;
-    await EMB.search.refreshInstalled();
-    EMB.search.renderResults();
-  }
-  const seq = s.seq;
   s.loading = true;
+  if (fresh && EMB.state.view === 'mods') EMB.search.renderResults();
+  const resultKey = EMB.search.key();
   const useInst = !rustSource && s.onlySameVersion && inst && s.source !== 'hangar' && s.source !== 'github';
   // Фильтр загрузчика: только для модов Java Edition. Rust-реестр знает только версию игры движка.
   const opts = {
@@ -112,6 +142,8 @@ EMB.search.run = async function runSearch(fresh = true) {
     s.items = s.items.concat(fresh2);
     s.hasMore = !!res.hasMore && fresh2.length > 0;
     s.error = '';
+    s.resultKey = resultKey;
+    s.resultAt = Date.now();
     if (seq !== s.seq) return;
   } catch (e) {
     if (seq !== s.seq) return;
@@ -121,14 +153,14 @@ EMB.search.run = async function runSearch(fresh = true) {
     if (seq === s.seq) s.loading = false;
   }
   if (seq !== s.seq) return;
+  if (EMB.state.view !== 'mods') return;
   EMB.search.refreshStates(seq); // статусы «уже установлено» — в фоне, выдача уже на экране
   if (fresh || !EMB.$('#grid') || s.error) { EMB.search.renderResults(); EMB.search.setupInfinite(); return; }
   // Догрузка: дописываем карточки в конец сетки, без перерисовки всей выдачи
   const grid = EMB.$('#grid');
   const from = grid.children.length;
   grid.insertAdjacentHTML('beforeend', s.items.slice(from).map((it, i) => EMB.search.itemCard(it, from + i)).join(''));
-  const old = EMB.$('#view').querySelector('#sentinel, #more-status');
-  if (old) old.remove();
+  EMB.$('#results').querySelectorAll('#sentinel, #more-status, .more-status').forEach(el => el.remove());
   const tail = EMB.search.footerHTML();
   if (tail) EMB.$('#results').insertAdjacentHTML('beforeend', tail);
   EMB.search.setupInfinite();
@@ -168,7 +200,7 @@ EMB.search.installItem = async function installItem(idx) {
   }
 };
 
-EMB.search.itemCard = function itemCard(it, idx) {
+EMB.search.actionHTML = function actionHTML(it, idx) {
   const st = EMB.search.installStateOf(it);
   const done = st === 'current';
   let action;
@@ -179,8 +211,14 @@ EMB.search.itemCard = function itemCard(it, idx) {
   } else {
     action = `<button class="btn small primary" data-act="install" data-idx="${idx}">${EMB.icon('download')} ${it.kind === 'modpack' ? t('Установить сборку') : it.kind === 'plugin' ? t('Скачать') : t('Установить')}</button>`;
   }
+  return action;
+};
+
+EMB.search.itemCard = function itemCard(it, idx) {
+  const st = EMB.search.installStateOf(it);
+  const done = st === 'current';
   return `
-    <div class="item${done ? ' installed' : st === 'outdated' ? ' outdated' : ''}">
+    <div data-idx="${idx}" data-status="${st}" class="item${done ? ' installed' : st === 'outdated' ? ' outdated' : ''}">
       <div class="head">
         ${it.icon ? `<img class="ico" src="${EMB.esc(it.icon)}" alt="" loading="lazy" decoding="async">` : `<div class="ico ph">${EMB.esc((it.title || '?')[0])}</div>`}
         <div style="min-width:0"><h4>${EMB.esc(it.title)}</h4><div class="by">${EMB.esc(it.author || '')}</div></div>
@@ -190,7 +228,8 @@ EMB.search.itemCard = function itemCard(it, idx) {
       <div class="foot">
         <span class="dl">${it.downloads != null ? EMB.fmt(it.downloads) + ' ' + t('загрузок') : ''}</span>
         <button class="btn small" data-act="open-web" data-idx="${idx}" title="${t('Открыть страницу')}">${EMB.icon('ext')}</button>
-        ${action}
+        <span class="install-action">${EMB.search.actionHTML(it, idx)}</span>
       </div>
     </div>`;
 };
+})();

@@ -1,3 +1,4 @@
+(() => {
 // Вкладка «Главная».
 const EMB = (window.EMB = window.EMB || {});
 const { t } = EMB;
@@ -23,7 +24,7 @@ EMB.views.home = function viewHome() {
       ? `<span class="chip ok"><span class="dot"></span>${EMB.esc(EMB.state.account.username)} · ${EMB.accTypeLabel(EMB.state.account.type)}</span>`
       : `<span class="chip off"><span class="dot"></span>${t('Аккаунт не выбран')}</span>`;
 
-  const perfChip = `<span class="chip ${perf.preset === 'standard' ? '' : 'ok'}"><span class="dot"></span>${t('Пресет: {label}', { label: EMB.esc(EMB.PERF_LABEL[perf.preset] || perf.preset) })}</span>`;
+  const perfChip = `<span class="chip ${perf.preset === 'standard' ? '' : 'ok'}"><span class="dot"></span>${t('Пресет: {label}', { label: EMB.esc(t(EMB.PERF_LABEL[perf.preset] || perf.preset)) })}</span>`;
 
   const playBtn = EMB.state.running
     ? `<button class="play stop" data-act="stop">${t('ОСТАНОВИТЬ')}</button>`
@@ -76,3 +77,4 @@ EMB.views.home = function viewHome() {
       </div>
     </div>`;
 };
+})();

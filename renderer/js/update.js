@@ -1,3 +1,4 @@
+(() => {
 // Автообновление лаунчера: проверка, загрузка, установка и состояние.
 const EMB = (window.EMB = window.EMB || {});
 const { t } = EMB;
@@ -91,3 +92,14 @@ EMB.updateFlow.applyLite = function applyLite() {
 EMB.updateFlow.applyAnimations = function applyAnimations() {
   document.body.classList.toggle('no-anim', !EMB.state.settings.animations);
 };
+
+// Не пересоздаём всю форму настроек при каждом сетевом пакете.
+EMB.updateFlow.renderProgress = function renderProgress() {
+  const p = EMB.state.update.progress;
+  const value = EMB.$('#update-progress-value');
+  const bar = EMB.$('#update-progress-bar');
+  const percent = p && p.total ? Math.min(100, Math.round(p.received / p.total * 100)) : null;
+  if (value) value.textContent = percent === null ? '%' : `${percent}%`;
+  if (bar) bar.style.width = `${percent === null ? 30 : percent}%`;
+};
+})();

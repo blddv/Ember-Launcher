@@ -1,3 +1,4 @@
+(() => {
 // Вкладка «Моды и сборки»: источники, фильтры, предупреждения, поиск по ссылке.
 const EMB = (window.EMB = window.EMB || {});
 const { t } = EMB;
@@ -83,11 +84,11 @@ EMB.views.mods = function viewMods() {
     <h1 class="page-title">${t('Моды и сборки')}</h1>
     <p class="page-sub">${t('Java Edition: Modrinth, CurseForge, Hangar, Smithed и GitHub. Minecraft на Rust: реестр Horizon и .hmod из GitHub.')}</p>
     <div class="src-tabs">
-      ${sources.map(src => `<button class="src-tab ${s.source === src.id ? 'active' : ''}" data-src="${src.id}"><i style="color:${src.color}"></i>${EMB.esc(src.label)}</button>`).join('')}
+      ${sources.map(src => `<button class="src-tab ${s.source === src.id ? 'active' : ''}" data-src="${src.id}"><i style="color:${src.color}"></i>${EMB.esc(t(src.label))}</button>`).join('')}
     </div>
     <div class="toolbar">
       <div class="seg">
-        ${kinds.map(k => `<button class="${s.kind === k[0] ? 'active' : ''}" data-kind="${k[0]}">${EMB.esc(k[1])}</button>`).join('')}
+        ${kinds.map(k => `<button class="${s.kind === k[0] ? 'active' : ''}" data-kind="${k[0]}">${EMB.esc(t(k[1]))}</button>`).join('')}
       </div>
       <div class="grow"></div>
       <label class="hint check"><input type="checkbox" id="only-inst" ${s.onlySameVersion ? 'checked' : ''} ${s.source === 'hangar' || s.source === 'link' || src.platform === 'rust' ? 'disabled' : ''}> ${t('Только версия выбранной сборки')}</label>
@@ -96,7 +97,7 @@ EMB.views.mods = function viewMods() {
       </select>
     </div>
     ${cfWarn}
-    ${EMB.SOURCE_HINTS[s.source] ? `<div class="hint" style="margin-bottom:14px">${EMB.esc(EMB.SOURCE_HINTS[s.source])}</div>` : ''}
+    ${EMB.SOURCE_HINTS[s.source] ? `<div class="hint" style="margin-bottom:14px">${EMB.esc(t(EMB.SOURCE_HINTS[s.source]))}</div>` : ''}
     ${s.source === 'link' ? EMB.views.mods.linkPanel() : `${blocked || ''}${searchArea}`}
     ${inst && s.source !== 'hangar' && s.source !== 'link' && !blocked ? `<div class="hint" style="margin-top:14px">${where}.${verNote}${platformHint}${s.kind === 'modpack' ? ' ' + t('Каждая сборка из этого списка создаёт новую сборку автоматически.') : ''}</div>` : ''}`;
 };
@@ -111,3 +112,4 @@ EMB.views.mods.linkPanel = function linkPanel() {
       </div>
     </div>`;
 };
+})();

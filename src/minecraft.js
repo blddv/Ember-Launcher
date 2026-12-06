@@ -2,6 +2,7 @@ const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
 const { spawn } = require('child_process');
+const { watchGameProcess } = require('./game-process');
 const AdmZip = require('adm-zip');
 const { dirs } = require('./paths');
 const { fetchJson, fetchBuffer, downloadFile, fileSha1, pool } = require('./http');
@@ -353,10 +354,7 @@ async function launch(opts) {
   if (loaderVersion) onLog(`> загрузчик: ${loaderVersion}\n`);
   // detached: игра живёт в своей группе процессов и не закрывается вместе с лаунчером
   const proc = spawn(javaBin, args, { cwd: gameDir, windowsHide: true, detached: true });
-  proc.stdout.on('data', d => onLog(d.toString()));
-  proc.stderr.on('data', d => onLog(d.toString()));
-  proc.on('error', e => onLog(`Ошибка запуска: ${e.message}\n`));
-  proc.on('exit', code => onExit(code));
+  watchGameProcess(proc, onLog, onExit);
   // Игра живёт независимо от лаунчера: закрытие окна сворачивает его в трей, а не убивает игру
   proc.unref();
   proc.loaderVersion = loaderVersion;

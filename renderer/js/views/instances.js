@@ -1,3 +1,4 @@
+(() => {
 // Вкладка «Сборки»: список, карточки, модалки создания/обложки/краш-отчёта/модов,
 // командная палитра и поиск обложек.
 const EMB = (window.EMB = window.EMB || {});
@@ -118,6 +119,48 @@ EMB.modals.rustBlockHTML = function rustBlockHTML(m) {
     <div class="hint">${t('Движок скачается с GitHub. Horizon один раз готовит данные из вашей копии Minecraft {game}; JDK 25 лаунчер скачает сам.', { game: EMB.esc(p.game) })}</div>`;
 };
 
+// Обновляем только выбор версии, не сбрасывая введённое название и фокус.
+EMB.modals.versionBlockHTML = function versionBlockHTML(m, opts) {
+  if (opts === undefined) {
+    opts = EMB.state.versions.filter(v => m.snap || v.type === 'release')
+      .map(v => `<option value="${EMB.esc(v.id)}" ${v.id === m.version ? 'selected' : ''}>${EMB.esc(v.id)}${v.type !== 'release' ? ' (' + t('снапшот') + ')' : ''}</option>`).join('');
+  }
+  if (EMB.state.versionsLoading) return `<div class="hint">${t('Загрузка версий Minecraft…')}</div>`;
+  if (EMB.state.versionsError || !opts) return `<div class="note warn">${t('Не удалось загрузить список версий Minecraft')}</div><button class="btn small" data-act="retry-versions">${t('Повторить')}</button>`;
+  return `<select class="input" id="ni-version">${opts}</select>`;
+};
+
+let versionsRequest = null;
+EMB.modals.loadVersions = function loadVersions() {
+  if (versionsRequest) return versionsRequest;
+  EMB.state.versionsLoading = true;
+  EMB.state.versionsError = '';
+  EMB.modals.refreshVersionBlock();
+  versionsRequest = window.ember.versions().then(list => {
+    EMB.state.versions = list;
+    EMB.state.versionsError = list.length ? '' : 'empty';
+  }).catch(err => { EMB.state.versionsError = err.message || 'error'; }).finally(() => {
+    EMB.state.versionsLoading = false;
+    versionsRequest = null;
+    const m = EMB.state.modal;
+    if (m && m.type === 'new' && (m.platform || 'java') === 'java' && !m.version) {
+      m.version = EMB.releaseId();
+      if (m.version) EMB.modals.ensureLoaderList(m.loader, m.version);
+    }
+    EMB.modals.refreshVersionBlock();
+  });
+  return versionsRequest;
+};
+
+EMB.modals.refreshVersionBlock = function refreshVersionBlock() {
+  const m = EMB.state.modal;
+  if (!m || m.type !== 'new' || (m.platform || 'java') !== 'java') return;
+  const wrap = EMB.$('#ni-version-wrap');
+  if (wrap) wrap.innerHTML = EMB.modals.versionBlockHTML(m);
+  const create = EMB.$('[data-act="create-inst"]');
+  if (create) create.disabled = EMB.state.versionsLoading || !EMB.state.versions.some(v => v.id === m.version);
+};
+
 EMB.modals.modalNewInstance = function modalNewInstance() {
   const m = EMB.state.modal;
   const plat = m.platform || 'java';
@@ -151,7 +194,7 @@ EMB.modals.modalNewInstance = function modalNewInstance() {
           ` : `
           <div class="grid-2 tight">
             <div class="field"><label>${t('Версия Minecraft')}</label>
-              <select class="input" id="ni-version">${opts}</select>
+              <div id="ni-version-wrap">${EMB.modals.versionBlockHTML(m, opts)}</div>
               <label class="check"><input type="checkbox" id="ni-snap" ${m.snap ? 'checked' : ''}> ${t('показать снапшоты')}</label>
             </div>
             <div class="field"><label>${t('Версия загрузчика')}</label><div id="ni-lv-wrap">${EMB.modals.loaderBlockHTML(m)}</div></div>
@@ -176,7 +219,7 @@ EMB.modals.modalNewInstance = function modalNewInstance() {
       </div>
       <div class="actions">
         <button class="btn" data-act="close-modal">${t('Отмена')}</button>
-        <button class="btn primary" data-act="create-inst">${t('Создать')}</button>
+        <button class="btn primary" data-act="create-inst" ${!rust && (EMB.state.versionsLoading || !EMB.state.versions.some(v => v.id === m.version)) ? 'disabled' : ''}>${t('Создать')}</button>
       </div>
     </div>
   </div>`;
@@ -272,7 +315,7 @@ EMB.modals.modalPalette = function modalPalette() {
 };
 
 EMB.modals.paletteItems = function paletteItems() {
-  const nav = EMB.NAV.flatMap(g => g.items).map(it => ({ label: EMB.t('Перейти: {label}', { label: it.label }), run: () => EMB.setView(it.id) }));
+  const nav = EMB.NAV.flatMap(g => g.items).map(it => ({ label: EMB.t('Перейти: {label}', { label: t(it.label) }), run: () => EMB.setView(it.id) }));
   return [
     { label: t('Играть (выбранная сборка)'), hint: t('Запуск'), run: () => EMB.actions.launch() },
     { label: EMB.state.running ? t('Остановить игру') : t('Остановить игру (сейчас не запущена)'), run: () => window.ember.game.stop() },
@@ -452,3 +495,4 @@ EMB.modals.runCoverSearch = async function runCoverSearch() {
   cs.loading = false;
   EMB.modals.paintCoverResults();
 };
+})();
