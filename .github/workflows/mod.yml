@@ -24,7 +24,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-      - run: npm run build:mod
+      - name: Build Orange Visuals
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run build:mod 2>&1 | tee mod-build.log
+      - name: Report mod build error
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f mod-build.log ]; then
+            echo "::error::$(tail -c 5000 mod-build.log | tr '\n' ' ')"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: orange-visuals-fabric-1.21.1
