@@ -1,0 +1,52 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+test('all scripts load in the same page and render without waiting for the network', async () => {
+  const root = path.join(__dirname, '../renderer');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(x => x[1]);
+  const elements = {};
+  for (const id of ['app', 'sidebar-foot', 'view', 'busy', 'home-progress']) {
+    elements[id] = { innerHTML: '', textContent: '', classList: { add() {}, toggle() {} }, scrollTop: 0 };
+  }
+  const document = {
+    documentElement: { lang: '' }, body: { classList: { add() {}, toggle() {} } },
+    addEventListener() {}, querySelector: s => elements[s.replace(/^#/, '')] || null,
+    querySelectorAll: () => [], getElementById: id => elements[id] || null,
+  };
+  const never = new Promise(() => {});
+  const ember = {
+    info: async () => ({ language: 'ru', version: 'test', windowDrag: 'native' }),
+    settings: { get: async () => ({ ram: 4096, perf: { preset: 'standard' }, orangeVisuals: {}, animations: true }) },
+    accounts: { list: async () => ({ accounts: [], selected: null }) },
+    instances: { list: async () => ({ list: [], selected: null, runningId: null }) },
+    game: { status: async () => ({ running: false }) },
+    music: { folder: () => never }, versions: () => never, rust: { info: () => never },
+    on() {},
+  };
+  const global = { document, ember, setTimeout, clearTimeout, URL, console, addEventListener() {} };
+  global.window = global;
+  const context = vm.createContext(global);
+  for (const script of scripts) vm.runInContext(fs.readFileSync(path.join(root, script), 'utf8'), context, { filename: script });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(elements.app.innerHTML, /EMBER LAUNCHER/);
+  assert.match(elements.view.innerHTML, /Создайте первую сборку/);
+  assert.equal(global.EMB.i18n.names.ru, 'Русский');
+  assert.equal(global.EMB.state.settings.ram, 4096);
+  for (const name of ['home', 'instances', 'mods', 'rust', 'screens', 'account', 'settings']) {
+    assert.equal(typeof global.EMB.views[name](), 'string', `${name} must render`);
+  }
+  global.EMB.state.modal = { type: 'new', platform: 'java', name: '', version: '', loader: 'fabric', loaderVersion: '', snap: false };
+  global.EMB.state.coverSearch = global.EMB.modals.newCoverSearch('ni-pick-result');
+  assert.match(global.EMB.modals.modalNewInstance(), /ni-version-wrap/);
+  global.EMB.i18n.setLang('en', false);
+  assert.match(global.EMB.views.settings(), /Standard/);
+  assert.match(global.EMB.views.mods(), /Mods/);
+  assert.match(global.EMB.modals.paletteItems().map(x => x.label).join('|'), /Home/);
+  global.EMB.i18n.setLang('ru', false);
+  assert.equal(global.EMB.t('Метки игроков EMBER'), 'Метки игроков EMBER');
+  assert.match(global.EMB.views.settings(), /Обычный/);
+});

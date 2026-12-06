@@ -41,6 +41,7 @@ public class OrangeVisualsClient implements ClientModInitializer {
         zoomProgress += (target - zoomProgress) * 0.35;
         if (Math.abs(target - zoomProgress) < 0.001) zoomProgress = target;
 
+        Presence.tick(client, CONFIG);
         Clicks.tick(client);
         Minimap.tick(client);
         handleMenuKey(client);

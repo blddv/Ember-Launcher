@@ -39,6 +39,8 @@ const DEFAULTS = {
   // и папка музыки; дальше визуалы меняются в игре в меню мода (R SHIFT по умолчанию).
   orangeVisuals: {
     enabled: true,
+    presenceEnabled: false, // добровольное распознавание игроков через внешний сервис
+    presenceUrl: '',        // HTTPS-адрес /v1/presence, задаётся пользователем
     menuKey: 344,           // GLFW-код клавиши меню: 344 — R SHIFT
     zoomKey: 67,            // GLFW-код клавиши зума: 67 — C
     customFov: false,
@@ -112,6 +114,7 @@ function load() {
 
   delete data.account;        // единственный аккаунт больше не хранится отдельно
   delete data.accountSecure;
+  delete data.accountsSecure;
   return data;
 }
 
@@ -135,6 +138,7 @@ function save() {
   delete out.account;
   delete out.accounts;
   delete out.accountSecure;
+  delete out.accountsSecure;
   if (Array.isArray(data.accounts) && data.accounts.length) {
     out.accountsSecure = secure.encrypt(data.accounts);
   }
@@ -217,11 +221,13 @@ function accountById(id) {
 
 function removeAccount(id) {
   load();
+  const removed = data.accounts.find(a => a.id === id) || null;
   data.accounts = (data.accounts || []).filter(a => a.id !== id);
   if (data.selectedAccount === id) {
     data.selectedAccount = data.accounts[0] ? data.accounts[0].id : null;
   }
   save();
+  return removed;
 }
 
 module.exports = {

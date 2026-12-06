@@ -1,3 +1,4 @@
+(() => {
 // Обработчики интерфейса: клики, переключатели, ввод, клавиатура, drag-регион
 // и события из main-процесса.
 const EMB = (window.EMB = window.EMB || {});
@@ -42,18 +43,29 @@ EMB.events.setupEvents = function setupEvents() {
   document.addEventListener('error', e => {
     if (e.target && e.target.tagName === 'IMG') e.target.classList.add('img-broken');
   }, true);
+  // Объединяем частые IPC-события в одну перерисовку за кадр.
+  let progressFrame = null;
   window.ember.on('progress', p => {
     EMB.state.progress = p;
-    EMB.renderBusy();
+    if (progressFrame !== null) return;
+    progressFrame = requestAnimationFrame(() => {
+      progressFrame = null;
+      EMB.renderBusy();
+    });
   });
-  window.ember.on('log', t2 => {
-    EMB.state.logs += t2;
+  let logFrame = null;
+  window.ember.on('log', text => {
+    EMB.state.logs += text;
     if (EMB.state.logs.length > 60000) EMB.state.logs = EMB.state.logs.slice(-40000);
-    const c = EMB.$('#console');
-    if (c) {
-      c.textContent += t2;
-      c.scrollTop = c.scrollHeight;
-    }
+    if (logFrame !== null) return;
+    logFrame = requestAnimationFrame(() => {
+      logFrame = null;
+      const c = EMB.$('#console');
+      if (c) {
+        c.textContent = EMB.state.logs.slice(-20000);
+        c.scrollTop = c.scrollHeight;
+      }
+    });
   });
   window.ember.on('game:state', s => {
     EMB.state.running = !!s.running;
@@ -76,9 +88,14 @@ EMB.events.setupEvents = function setupEvents() {
     EMB.updateFlow.applyState(info);
     if (info && info.available) EMB.toast(EMB.t('Доступна версия {v}', { v: info.latest }), 'ok');
   });
+  let updateFrame = null;
   window.ember.on('update:progress', p => {
     EMB.state.update.progress = p;
-    if (EMB.state.view === 'settings') EMB.renderView();
+    if (updateFrame !== null) return;
+    updateFrame = requestAnimationFrame(() => {
+      updateFrame = null;
+      if (EMB.state.view === 'settings') EMB.updateFlow.renderProgress();
+    });
   });
 };
 
@@ -120,7 +137,7 @@ EMB.onClick = async function onClick(e) {
       EMB.state.modal.platform = 'java';
       EMB.state.modal.loader = 'fabric';
       EMB.state.modal.loaderVersion = '';
-      EMB.state.modal.version = EMB.state.modal.version || EMB.releaseId();
+      EMB.state.modal.version = EMB.releaseId();
       EMB.renderModal();
       return EMB.modals.ensureLoaderList('fabric', EMB.state.modal.version);
     }
@@ -214,6 +231,7 @@ EMB.onClick = async function onClick(e) {
         EMB.toast(t('Сборка удалена'), 'ok');
         return EMB.actions.reloadInstances();
       }
+      case 'retry-versions': return EMB.modals.loadVersions();
       case 'new-inst': return EMB.modals.openNewInstance('fabric');
       case 'new-inst-loader': return EMB.modals.openNewInstance(actEl.dataset.loader);
       case 'rust-new': return EMB.modals.openRustInstance(actEl.dataset.platform || 'horizon');
@@ -252,6 +270,7 @@ EMB.onClick = async function onClick(e) {
         const m = EMB.state.modal;
         const name = EMB.$('#ni-name').value.trim() || t('Новая сборка');
         const platform = m.platform || 'java';
+        if (platform === 'java' && !EMB.state.versions.some(v => v.id === m.version)) return;
         const created = await window.ember.instances.create({
           name,
           platform,
@@ -436,13 +455,6 @@ EMB.onClick = async function onClick(e) {
         await EMB.actions.loadAccounts();
         return EMB.renderView();
       }
-      case 'account-skins': {
-        await window.ember.accounts.select(actEl.dataset.id);
-        await EMB.actions.loadAccounts();
-        EMB.renderSidebarFoot();
-        return EMB.setView('skins');
-      }
-
       case 'ms-login': {
         if (EMB.state.ms) return;
         actEl.disabled = true;
@@ -476,107 +488,6 @@ EMB.onClick = async function onClick(e) {
         EMB.state.ms = null;
         EMB.toast(t('Вход отменён'));
         return EMB.renderView();
-      }
-
-      case 'skin-source': {
-        EMB.state.skins.source = actEl.dataset.src;
-        return EMB.renderView();
-      }
-      case 'skin-search': {
-        const q = EMB.$('#skin-query').value.trim();
-        if (!q) return EMB.toast(t('Введите ник игрока'), 'err');
-        EMB.state.skins.query = q;
-        EMB.state.skins.loading = true;
-        EMB.state.skins.error = '';
-        EMB.state.skins.items = [];
-        EMB.renderView();
-        try {
-          const items = await window.ember.skins.search(EMB.state.skins.source, q);
-          EMB.state.skins.items = items;
-        } catch (err) {
-          EMB.state.skins.error = err.message;
-        } finally {
-          EMB.state.skins.loading = false;
-          EMB.renderView();
-        }
-        return;
-      }
-      case 'skin-model': {
-        EMB.state.skins.model = actEl.dataset.model;
-        return EMB.renderView();
-      }
-      case 'skin-apply-file': {
-        if (!EMB.state.account) return EMB.toast(t('Выберите аккаунт во вкладке «Аккаунт»'), 'err');
-        const file = await window.ember.skins.pickImage();
-        if (!file) return;
-        EMB.state.skins.applying = true;
-        EMB.renderView();
-        try {
-          const r = await window.ember.skins.apply(EMB.state.account.id, { file, model: EMB.state.skins.model });
-          EMB.toast(r.message || t('Скин установлен'), 'ok');
-          await EMB.actions.refreshCurrentSkin();
-        } catch (err) {
-          EMB.toast(err.message, 'err');
-        } finally {
-          EMB.state.skins.applying = false;
-          EMB.renderView();
-        }
-        return;
-      }
-      case 'skin-apply-url': {
-        if (!EMB.state.account) return EMB.toast(t('Выберите аккаунт во вкладке «Аккаунт»'), 'err');
-        const input = EMB.$('#skin-url-input');
-        const url = (input && input.value ? input.value : '').trim();
-        EMB.state.skins.urlInput = url;
-        if (!url) return EMB.toast(t('Введите ссылку на скин'), 'err');
-        if (!/^https?:\/\//i.test(url)) return EMB.toast(t('Ссылка должна начинаться с http:// или https://'), 'err');
-        EMB.state.skins.applying = true;
-        EMB.renderView();
-        try {
-          const r = await window.ember.skins.apply(EMB.state.account.id, { url, model: EMB.state.skins.model });
-          EMB.toast(r.message || t('Скин установлен'), 'ok');
-          EMB.state.skins.urlInput = '';
-          await EMB.actions.refreshCurrentSkin();
-        } catch (err) {
-          EMB.toast(err.message, 'err');
-        } finally {
-          EMB.state.skins.applying = false;
-          EMB.renderView();
-        }
-        return;
-      }
-      case 'skin-refresh-current': {
-        await EMB.actions.refreshCurrentSkin();
-        return;
-      }
-      case 'skin-pick': {
-        if (!EMB.state.account) return EMB.toast(t('Сначала выберите аккаунт во вкладке «Аккаунт»'), 'err');
-        const url = actEl.dataset.url;
-        EMB.state.skins.applying = true;
-        EMB.renderView();
-        try {
-          if (EMB.state.account.type === 'microsoft') {
-            const r = await window.ember.skins.apply(EMB.state.account.id, { url, model: EMB.state.skins.model });
-            EMB.toast(r.message || t('Скин установлен'), 'ok');
-            await EMB.actions.refreshCurrentSkin();
-          } else if (EMB.state.account.type === 'elyby') {
-            await window.ember.openUrl(`https://ely.by/skin/${encodeURIComponent(EMB.state.account.username)}`);
-            EMB.toast(t('Открыл страницу скина на ely.by — поставьте скин там'), 'ok');
-          } else {
-            await window.ember.openUrl(url);
-            EMB.toast(t('Открыл скин в браузере'), 'ok');
-          }
-        } catch (err) {
-          EMB.toast(err.message, 'err');
-        } finally {
-          EMB.state.skins.applying = false;
-          EMB.renderView();
-        }
-        return;
-      }
-      case 'skin-open-ely': {
-        if (!EMB.state.account) return EMB.toast(t('Выберите аккаунт'), 'err');
-        return window.ember.openUrl(`https://ely.by/skin/${encodeURIComponent(EMB.state.account.username)}`);
       }
 
       case 'save-settings': return EMB.actions.saveSettings();
@@ -707,3 +618,4 @@ document.addEventListener('keydown', e => {
     return EMB.renderModal();
   }
 });
+})();

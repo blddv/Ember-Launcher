@@ -17,7 +17,6 @@ const { registerAppIpc } = require('./src/ipc-app');
 const { registerInstancesIpc } = require('./src/ipc-instances');
 const { registerModsIpc } = require('./src/ipc-mods');
 const { registerAccountsIpc } = require('./src/ipc-accounts');
-const { registerSkinsIpc } = require('./src/ipc-skins');
 const { registerUpdateIpc } = require('./src/ipc-update');
 
 // Регистрация всех IPC-модулей. Зависимости между модулями идут только через
@@ -33,7 +32,6 @@ function bootstrap() {
   registerInstancesIpc();
   registerModsIpc();
   registerAccountsIpc();
-  registerSkinsIpc();
   registerUpdateIpc();
 }
 

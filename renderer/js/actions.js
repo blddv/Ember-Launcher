@@ -1,3 +1,4 @@
+(() => {
 // Действия приложения: перезагрузка данных, запуск игры, импорт, моды-менеджер,
 // сохранение настроек и пресеты производительности.
 const EMB = (window.EMB = window.EMB || {});
@@ -78,6 +79,8 @@ EMB.actions.saveSettings = async function saveSettings() {
     },
     orangeVisuals: {
       enabled: EMB.$('#ov-enabled').checked,
+      presenceEnabled: EMB.$('#ov-presence').checked,
+      presenceUrl: EMB.$('#ov-presence-url').value.trim(),
       hudFps: EMB.$('#ov-fps').checked,
       hudCoords: EMB.$('#ov-coords').checked,
       hudNowPlaying: EMB.$('#ov-np').checked,
@@ -88,6 +91,15 @@ EMB.actions.saveSettings = async function saveSettings() {
       music: EMB.$('#ov-music').checked,
     },
   };
+  if (patch.orangeVisuals.presenceEnabled) {
+    try {
+      const url = new URL(patch.orangeVisuals.presenceUrl);
+      const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+      if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.hash || url.search || url.pathname !== '/v1/presence') throw new Error();
+    } catch (_) {
+      return EMB.toast(t('Укажите HTTPS-адрес сервиса, заканчивающийся на /v1/presence'), 'err');
+    }
+  }
   try {
     EMB.state.settings = await window.ember.settings.save(patch);
     EMB.i18n.setLang(EMB.$('#lang').value);
@@ -108,7 +120,7 @@ EMB.actions.applyPerf = async function applyPerf() {
   if (preset === 'standard') return EMB.toast(EMB.t('Пресет «Обычный» ничего не меняет'), 'ok');
   try {
     await window.ember.perf.applyNow(inst.id, preset);
-    EMB.toast(EMB.t('Пресет «{label}» применён к «{name}»', { label: EMB.PERF_LABEL[preset], name: inst.name }), 'ok');
+    EMB.toast(EMB.t('Пресет «{label}» применён к «{name}»', { label: t(EMB.PERF_LABEL[preset]), name: inst.name }), 'ok');
   } catch (e) {
     EMB.toast(e.message, 'err');
   }
@@ -150,20 +162,5 @@ EMB.actions.loadAccounts = async function loadAccounts() {
   EMB.state.accounts = r.accounts || [];
   EMB.state.selectedAccountId = r.selected || null;
   EMB.state.account = EMB.state.accounts.find(a => a.id === EMB.state.selectedAccountId) || null;
-  // Перезагружаем текущий скин для нового активного аккаунта
-  await EMB.actions.refreshCurrentSkin();
 };
-
-// Загружает текущий скин активного аккаунта (для предпросмотра)
-EMB.actions.refreshCurrentSkin = async function refreshCurrentSkin() {
-  if (!EMB.state.account) {
-    EMB.state.skins.current = null;
-    return;
-  }
-  try {
-    EMB.state.skins.current = await window.ember.skins.current(EMB.state.account.id);
-  } catch (_) {
-    EMB.state.skins.current = null;
-  }
-  if (EMB.state.view === 'skins') EMB.renderView();
-};
+})();

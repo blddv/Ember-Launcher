@@ -1,3 +1,4 @@
+(() => {
 // Вкладка «Аккаунт»: мультиаккаунтинг, вход по коду Microsoft, Ely.by, оффлайн.
 const EMB = (window.EMB = window.EMB || {});
 const { t } = EMB;
@@ -21,7 +22,6 @@ EMB.views.account = function viewAccount() {
               </div>
             </button>
             <div class="acc-actions">
-              <button class="btn sm" data-act="account-skins" data-id="${EMB.esc(acc.id)}">${EMB.icon('skin')} ${t('Скин')}</button>
               ${acc.type === 'elyby' ? `<button class="btn sm" data-act="account-logout" data-id="${EMB.esc(acc.id)}">${EMB.icon('logout')} ${t('Выйти')}</button>` : ''}
               <button class="btn sm danger" data-act="account-remove" data-id="${EMB.esc(acc.id)}">${t('Удалить')}</button>
             </div>
@@ -54,7 +54,6 @@ EMB.views.account = function viewAccount() {
             <div class="hint">${EMB.accTypeHint(a)}</div>
             <div class="hint mono" style="margin-top:4px;font-size:11px">UUID ${EMB.esc(a.uuid)}</div>
           </div>
-          <button class="btn primary" data-act="account-skins" data-id="${EMB.esc(a.id)}">${EMB.icon('skin')} ${t('Скин')}</button>
         </div>
       </div>` : ''}
     ${accountCards}
@@ -85,3 +84,4 @@ EMB.views.account = function viewAccount() {
       </div>
     </div>`;
 };
+})();

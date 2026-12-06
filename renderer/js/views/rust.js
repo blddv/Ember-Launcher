@@ -1,3 +1,4 @@
+(() => {
 // Вкладка «Minecraft на Rust»: карточки платформ, движки и инструкции.
 const EMB = (window.EMB = window.EMB || {});
 const { t } = EMB;
@@ -82,3 +83,4 @@ EMB.rustView.loadPage = async function loadRustPage(fresh = false) {
   }
   if (EMB.state.view === 'rust') EMB.renderView();
 };
+})();

@@ -2,6 +2,7 @@ const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const AdmZip = require('adm-zip');
 const store = require('./store');
 const instances = require('./instances');
 const providers = require('./providers');
@@ -26,6 +27,16 @@ function bundledJar(name) {
     path.join(__dirname, '..', 'mods', name),
   ].filter(Boolean);
   return candidates.find(p => fs.existsSync(p)) || null;
+}
+
+// Отображаем фактическую версию JAR, а не только версию исходников.
+function bundledVersion() {
+  try {
+    const file = bundledJar(BUILDS['fabric:1.21.1']);
+    if (!file) return null;
+    const version = JSON.parse(new AdmZip(file).readAsText('fabric.mod.json')).version;
+    return typeof version === 'string' ? version : null;
+  } catch (_) { return null; }
 }
 
 function sha1(file) {
@@ -97,7 +108,8 @@ async function syncOrangeVisuals(inst, report = () => {}) {
   let current = null;
   try { current = JSON.parse(await fsp.readFile(cfgFile, 'utf8')); } catch (_) { /* файла нет */ }
   // Клавиши задаются в лаунчере и применяются при каждом запуске; папку музыки тоже обновляем всегда
-  const keys = { menuKey: cfg.menuKey, zoomKey: cfg.zoomKey, musicFolder: cfg.musicFolder || '' };
+  const keys = { menuKey: cfg.menuKey, zoomKey: cfg.zoomKey, musicFolder: cfg.musicFolder || '',
+    presenceEnabled: cfg.presenceEnabled === true, presenceUrl: cfg.presenceUrl || '' };
   const next = current ? { ...current, ...keys } : { ...initialConfig(cfg), ...keys };
   await fsp.writeFile(cfgFile, JSON.stringify(next, null, 2));
 
@@ -164,6 +176,6 @@ function deleteMod(inst, file) {
 }
 
 module.exports = {
-  syncOrangeVisuals, supportState, SUPPORTED_VERSIONS, MOD_JAR, BUILDS,
+  syncOrangeVisuals, supportState, bundledVersion, SUPPORTED_VERSIONS, MOD_JAR, BUILDS,
   listMods, setModEnabled, deleteMod,
 };

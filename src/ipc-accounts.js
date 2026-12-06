@@ -41,9 +41,10 @@ function registerAccountsIpc() {
   ipcMain.handle('accounts:logout', async (_e, id) => {
     const acc = store.accountById(id);
     if (acc && acc.type === 'elyby') {
+      // После выхода токен недействителен: убираем аккаунт, чтобы не запускать игру с ним.
+      store.removeAccount(id);
       await auth.elyLogout(acc);
-      const updated = store.updateAccount(id, { active: false });
-      return secure.publicAccount(updated);
+      return true;
     }
     return true;
   });

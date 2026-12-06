@@ -12,6 +12,10 @@ import java.nio.file.Path;
  * Лаунчер создаёт его с значениями по умолчанию, дальше им управляет сам мод (меню по умолчанию на R SHIFT).
  */
 public class Config {
+    // Опциональный сервис присутствия: по умолчанию полностью выключен.
+    public boolean presenceEnabled = false;
+    public String presenceUrl = "";
+
     // HUD
     public boolean hudFps = true;
     public boolean hudCoords = true;

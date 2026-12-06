@@ -7,7 +7,7 @@ const comment = process.argv[3];
 const srcPath = process.argv[4];
 const outPath = process.argv[5];
 
-const ru = require('/home/user/Ember-Launcher/renderer/locales/ru.js');
+const ru = require(path.join(__dirname, 'renderer', 'locales', 'ru.js'));
 const ruKeys = Object.keys(ru);
 const dict = JSON.parse(fs.readFileSync(srcPath, 'utf8'));
 

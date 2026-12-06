@@ -1,3 +1,4 @@
+(() => {
 // Модель интерфейса: навигация, списки источников/загрузчиков, состояние
 // приложения и чистыеhelper-функции (без доступа к IPC).
 const EMB = (window.EMB = window.EMB || {});
@@ -11,6 +12,8 @@ EMB.state = {
   selected: null,
   runningId: null,
   versions: [],
+  versionsLoading: false,
+  versionsError: '',
   account: null,
   accounts: [],
   selectedAccountId: null,
@@ -31,25 +34,23 @@ EMB.state = {
   rustInfo: null,
   rustError: '',
   rustCache: {},
-  skins: { sources: [], source: 'elyby', query: '', items: [], catalog: [], loading: false, error: '', current: null, urlInput: '', applying: false, model: 'classic' },
   update: { checking: false, available: false, current: '', latest: '', url: '', asset: null, error: '', downloading: false, progress: null, downloaded: false, downloadedPath: '', installing: false, savedLatest: '' },
   ms: null,
   keyCapture: null,
 };
 
 EMB.NAV = [
-  { group: t('Игра'), items: [
+  { group: 'Игра', items: [
     { id: 'home', label: 'Главная', icon: 'home' },
     { id: 'instances', label: 'Сборки', icon: 'layers' },
     { id: 'rust', label: 'Minecraft Rust', icon: 'bolt' },
     { id: 'screens', label: 'Скриншоты', icon: 'image' },
   ] },
-  { group: t('Контент'), items: [
+  { group: 'Контент', items: [
     { id: 'mods', label: 'Моды и сборки', icon: 'puzzle' },
   ] },
-  { group: t('Система'), items: [
+  { group: 'Система', items: [
     { id: 'account', label: 'Аккаунт', icon: 'user' },
-    { id: 'skins', label: 'Скины', icon: 'skin' },
     { id: 'settings', label: 'Настройки', icon: 'gear' },
   ] },
 ];
@@ -88,25 +89,25 @@ EMB.SOURCES = [
   { id: 'github', label: 'GitHub', color: '#E6EDF3', platform: 'java' },
   { id: 'horizon', label: 'Horizon (Rust)', color: '#F2A65A', platform: 'rust' },
   { id: 'horizon-github', label: 'Rust: GitHub', color: '#E6EDF3', platform: 'rust' },
-  { id: 'link', label: t('По ссылке'), color: '#FF9A4D', platform: 'any' },
+  { id: 'link', label: 'По ссылке', color: '#FF9A4D', platform: 'any' },
 ];
 EMB.KINDS = {
-  modrinth: [[ 'mod', t('Моды') ], ['modpack', t('Сборки')], ['resourcepack', t('Ресурспаки')]],
-  curseforge: [['mod', t('Моды')], ['modpack', t('Сборки')], ['resourcepack', t('Ресурспаки')]],
-  hangar: [['plugin', t('Плагины Paper')]],
-  smithed: [['datapack', t('Датапаки')], ['resourcepack', t('Ресурспаки')]],
-  github: [['mod', t('Моды (релизы)')]],
-  horizon: [['mod', t('Моды')], ['modpack', t('Сборки')], ['resourcepack', t('Ресурспаки')]],
-  'horizon-github': [['mod', t('Моды (релизы)')]],
-  link: [['link', t('Файл по ссылке')]],
+  modrinth: [[ 'mod', 'Моды' ], ['modpack', 'Сборки'], ['resourcepack', 'Ресурспаки']],
+  curseforge: [['mod', 'Моды'], ['modpack', 'Сборки'], ['resourcepack', 'Ресурспаки']],
+  hangar: [['plugin', 'Плагины Paper']],
+  smithed: [['datapack', 'Датапаки'], ['resourcepack', 'Ресурспаки']],
+  github: [['mod', 'Моды (релизы)']],
+  horizon: [['mod', 'Моды'], ['modpack', 'Сборки'], ['resourcepack', 'Ресурспаки']],
+  'horizon-github': [['mod', 'Моды (релизы)']],
+  link: [['link', 'Файл по ссылке']],
 };
 EMB.SOURCE_HINTS = {
-  smithed: t('Smithed: датапаки и ресурспаки. Датапак кладётся в сборку, а в мир его нужно скопировать вручную. Здесь одна страница результатов (API не поддерживает пагинацию).'),
-  github: t('GitHub: берётся последний релиз репозитория и его .jar под ваш загрузчик. Зависимости ставьте отдельно.'),
-  hangar: t('Hangar: плагины для Paper-серверов. Файлы сохраняются в папку server-plugins, а не в клиент.'),
-  horizon: t('Horizon: официальный реестр модов для Minecraft на Rust (playhorizon.dev/mods). Проверенные .hmod и .hnmod, сборки .hpack и ресурспаки. Каждый файл сверяется по SHA-256, снятые с публикации не ставятся.'),
-  'horizon-github': t('GitHub: .hmod из последнего релиза репозитория, которого ещё нет в реестре Horizon. Такие файлы никто не проверял — ставьте на свой риск.'),
-  link: t('Прямая ссылка: .jar и .mrpack — для Java Edition, .hmod, .hnmod и .hpack — для Minecraft на Rust, .zip — ресурспак в любую сборку.'),
+  smithed: 'Smithed: датапаки и ресурспаки. Датапак кладётся в сборку, а в мир его нужно скопировать вручную. Здесь одна страница результатов (API не поддерживает пагинацию).',
+  github: 'GitHub: берётся последний релиз репозитория и его .jar под ваш загрузчик. Зависимости ставьте отдельно.',
+  hangar: 'Hangar: плагины для Paper-серверов. Файлы сохраняются в папку server-plugins, а не в клиент.',
+  horizon: 'Horizon: официальный реестр модов для Minecraft на Rust (playhorizon.dev/mods). Проверенные .hmod и .hnmod, сборки .hpack и ресурспаки. Каждый файл сверяется по SHA-256, снятые с публикации не ставятся.',
+  'horizon-github': 'GitHub: .hmod из последнего релиза репозитория, которого ещё нет в реестре Horizon. Такие файлы никто не проверял — ставьте на свой риск.',
+  link: 'Прямая ссылка: .jar и .mrpack — для Java Edition, .hmod, .hnmod и .hpack — для Minecraft на Rust, .zip — ресурспак в любую сборку.',
 };
 
 EMB.selectedInst = () => EMB.state.instances.find(i => i.id === EMB.state.selected) || null;
@@ -130,11 +131,11 @@ EMB.accTypeHint = a => {
 
 EMB.SKIN_SOURCE_LABEL = { elyby: 'Ely.by', mojang: 'Mojang', littleskin: 'LittleSkin' };
 
-EMB.PERF_LABEL = { standard: t('Обычный'), optimized: t('Оптимизировано'), potato: t('Очень оптимизировано') };
+EMB.PERF_LABEL = { standard: 'Обычный', optimized: 'Оптимизировано', potato: 'Очень оптимизировано' };
 EMB.PERF_DESC = {
-  standard: t('Лаунчер ничего не меняет: ваши настройки Minecraft и JVM остаются как есть.'),
-  optimized: t('Дистанция прорисовки 10, умеренные частицы, до 120 FPS, пакет модов-оптимизаторов с Iris и встроенными шейдерами.'),
-  potato: t('Для слабых ПК: дистанция 4, быстрая графика без теней и облаков, 60 FPS, стабильный G1-сборщик мусора, пакет модов-оптимизаторов с Iris и встроенными шейдерами. Память задаёт ползунок в Настройках.'),
+  standard: 'Лаунчер ничего не меняет: ваши настройки Minecraft и JVM остаются как есть.',
+  optimized: 'Дистанция прорисовки 10, умеренные частицы, до 120 FPS, пакет модов-оптимизаторов с Iris и встроенными шейдерами.',
+  potato: 'Для слабых ПК: дистанция 4, быстрая графика без теней и облаков, 60 FPS, стабильный G1-сборщик мусора, пакет модов-оптимизаторов с Iris и встроенными шейдерами. Память задаёт ползунок в Настройках.',
 };
 
 // Клавиши для Orange Visuals: коды GLFW (как в Minecraft)
@@ -177,3 +178,4 @@ EMB.currentPreset = () => {
   const el = document.querySelector('input[name="preset"]:checked');
   return el ? el.value : EMB.state.settings.perf.preset;
 };
+})();

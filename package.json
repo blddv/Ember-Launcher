@@ -1,7 +1,7 @@
 {
   "name": "ember-launcher",
   "productName": "EMBER Launcher",
-  "version": "2.2.5A",
+  "version": "2.2.6A",
   "description": "Minecraft launcher: Ely.by, Modrinth, CurseForge, Hangar, Minecraft на Rust (Horizon, Rustcraft)",
   "main": "main.js",
   "author": "EMBER",
@@ -12,7 +12,11 @@
     "test": "node --test test/*.test.js",
     "dist": "electron-builder --win --x64",
     "dist:linux": "electron-builder --linux --x64",
-    "dist:mac": "electron-builder --mac"
+    "dist:mac": "electron-builder --mac",
+    "build:mod": "node scripts/build-mod.js",
+    "predist": "node scripts/check-mod.js",
+    "predist:linux": "node scripts/check-mod.js",
+    "predist:mac": "node scripts/check-mod.js"
   },
   "dependencies": {
     "adm-zip": "^0.5.18"
@@ -87,7 +91,9 @@
       ],
       "icon": "assets/icon.png",
       "category": "Game",
-      "executableArgs": ["--ozone-platform=x11"],
+      "executableArgs": [
+        "--ozone-platform=x11"
+      ],
       "synopsis": "Minecraft launcher: Microsoft, Ely.by, Modrinth, CurseForge, Minecraft на Rust",
       "maintainer": "EMBER",
       "artifactName": "EMBER-Launcher-${version}-${os}-${arch}.${ext}"
