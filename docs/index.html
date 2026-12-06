@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0d15">
-  <meta name="description" content="EMBER Launcher — открытый лаунчер Minecraft: версии, модлоадеры, моды и ресурсы в одном месте.">
+  <meta name="description" content="EMBER Launcher — открытый лаунчер Minecraft Java Edition: версии и модлоадеры, моды из Modrinth и CurseForge, сборки, шейдеры и Minecraft на Rust. Windows, Linux, macOS.">
   <meta property="og:title" content="EMBER Launcher — твой мир начинается здесь">
-  <meta property="og:description" content="Версии Minecraft, моды и ресурсы — в одном лаунчере для Windows, Linux и macOS.">
+  <meta property="og:description" content="Версии, моды, ресурсы и шейдеры — в одном открытом лаунчере для Windows, Linux и macOS.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://blddv.github.io/Ember-Launcher/assets/ember-landscape.jpg">
   <link rel="icon" href="assets/icon.png">
@@ -17,7 +17,7 @@
   <header class="header">
     <div class="wrap nav">
       <a class="brand" href="#top" aria-label="EMBER Launcher — на главную"><img src="assets/icon.png" alt=""><span>EMBER <small>LAUNCHER</small></span></a>
-      <nav aria-label="Основная навигация"><a href="#features">Возможности</a><a href="#start">Как начать</a><a href="#details">Подробнее</a></nav>
+      <nav aria-label="Основная навигация"><a href="#features">Возможности</a><a href="#download">Скачать</a><a href="#start">Как начать</a><a href="#faq">FAQ</a></nav>
       <a class="nav-link" href="https://github.com/blddv/Ember-Launcher">GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </header>
@@ -28,29 +28,68 @@
       <div class="wrap hero-inner">
         <div class="eyebrow"><span class="spark"></span> ЛАУНЧЕР ДЛЯ MINECRAFT JAVA EDITION</div>
         <h1>Твой мир.<br><span>Твои правила.</span></h1>
-        <p class="hero-text">Версии, моды и ресурсы — всё, что нужно для твоего следующего приключения, в одном месте.</p>
-        <div class="actions"><a class="button primary" href="https://github.com/blddv/Ember-Launcher/releases/latest"><span aria-hidden="true">↓</span> Скачать лаунчер</a><a class="button secondary" href="https://github.com/blddv/Ember-Launcher">Посмотреть на GitHub <span aria-hidden="true">↗</span></a></div>
+        <p class="hero-text">Версии, моды, ресурсы и шейдеры — всё, что нужно для твоего следующего приключения, в одном открытом лаунчере.</p>
+        <div class="actions"><a class="button primary" href="#download"><span aria-hidden="true">↓</span> Скачать лаунчер</a><a class="button secondary" href="https://github.com/blddv/Ember-Launcher">Посмотреть на GitHub <span aria-hidden="true">↗</span></a></div>
         <p class="platforms"><span class="status-dot"></span> Windows <i>·</i> Linux <i>·</i> macOS <span class="platform-divider"></span> Открытый исходный код</p>
       </div>
       <div class="hero-bottom wrap"><span>СОЗДАН ДЛЯ ТВОИХ ПРИКЛЮЧЕНИЙ</span><a href="#features">ЛИСТАЙ ВНИЗ <span aria-hidden="true">↓</span></a></div>
+    </section>
+
+    <section class="stats" aria-label="EMBER Launcher в цифрах">
+      <div class="stat"><b>5</b><small>ЗАГРУЗЧИКОВ MINECRAFT</small></div>
+      <div class="stat"><b>8</b><small>ИСТОЧНИКОВ МОДОВ И РЕСУРСОВ</small></div>
+      <div class="stat"><b>3</b><small>ОПЕРАЦИОННЫЕ СИСТЕМЫ</small></div>
+      <div class="stat"><b>100<span>%</span></b><small>ОТКРЫТЫЙ ИСХОДНЫЙ КОД · WTFPL</small></div>
     </section>
 
     <section class="section features" id="features">
       <div class="wrap">
         <div class="section-heading"><div><p class="kicker">01 / ВОЗМОЖНОСТИ</p><h2>Больше игры.<br><span>Меньше настройки.</span></h2></div><p>От первого запуска до собственной сборки — собирай свой Minecraft так, как нравится тебе.</p></div>
         <div class="feature-grid">
-          <article class="feature-card"><div class="card-icon">▦</div><span class="card-number">01</span><h3>Версии и модлоадеры</h3><p>Устанавливай версии Minecraft и выбирай Vanilla, Fabric, Quilt, Forge или NeoForge.</p><div class="card-tags"><span>VANILLA</span><span>FABRIC</span><span>FORGE</span></div></article>
-          <article class="feature-card"><div class="card-icon">✳</div><span class="card-number">02</span><h3>Всё для сборки</h3><p>Ищи моды, сборки и ресурспаки через Modrinth, CurseForge и другие источники. Используй встроенные шейдерпаки с Iris.</p><div class="card-tags"><span>МОДЫ</span><span>РЕСУРСЫ</span><span>ШЕЙДЕРЫ</span></div></article>
-          <article class="feature-card"><div class="card-icon">◈</div><span class="card-number">03</span><h3>Свой профиль</h3><p>Выбирай аккаунт, настраивай память и Java, управляй установленными модами в интерфейсе.</p><div class="card-tags"><span>АККАУНТЫ</span><span>НАСТРОЙКИ</span></div></article>
+          <article class="feature-card"><div class="card-icon">▦</div><span class="card-number">01</span><h3>Версии и модлоадеры</h3><p>Любые версии из манифеста Mojang — релизы и снапшоты. Выбирай Vanilla, Fabric, Quilt, Forge или NeoForge вместе с версией загрузчика.</p><div class="card-tags"><span>VANILLA</span><span>FABRIC</span><span>QUILT</span><span>FORGE</span><span>NEOFORGE</span></div></article>
+          <article class="feature-card"><div class="card-icon">✳</div><span class="card-number">02</span><h3>Моды и ресурсы</h3><p>Ищи моды, сборки и ресурспаки на Modrinth, CurseForge, Hangar, Smithed и GitHub — или ставь по прямой ссылке с любого сайта.</p><div class="card-tags"><span>МОДЫ</span><span>СБОРКИ</span><span>РЕСУРСПАКИ</span></div></article>
+          <article class="feature-card"><div class="card-icon">◈</div><span class="card-number">03</span><h3>Свой профиль</h3><p>Аккаунты Microsoft, Ely.by и оффлайн-режим, настройки памяти и Java, палитра команд Ctrl+K — всё в одном окне.</p><div class="card-tags"><span>АККАУНТЫ</span><span>НАСТРОЙКИ</span><span>CTRL+K</span></div></article>
+          <article class="feature-card"><div class="card-icon">◫</div><span class="card-number">04</span><h3>Мир сборок</h3><p>Отдельная папка на каждую сборку: моды, миры и настройки не смешиваются. Уже установленные моды не ставятся повторно, а устаревшие обновляются в один клик.</p><div class="card-tags"><span>ИЗОЛЯЦИЯ</span><span>ОБНОВЛЕНИЯ</span></div></article>
+          <article class="feature-card"><div class="card-icon">☀</div><span class="card-number">05</span><h3>Оптимизация и шейдеры</h3><p>Пресеты производительности для любого ПК, пакет модов-оптимизаторов в один клик — вместе с Iris и 12 встроенными шейдерпаками.</p><div class="card-tags"><span>SODIUM</span><span>IRIS</span><span>ШЕЙДЕРЫ</span></div></article>
+          <article class="feature-card"><div class="card-icon">◉</div><span class="card-number">06</span><h3>Orange Visuals</h3><p>Собственный мод: HUD с FPS и координатами, миникарта и полная карта мира, музыкальный плеер и просмотр скриншотов всех сборок.</p><div class="card-tags"><span>HUD</span><span>КАРТА</span><span>МУЗЫКА</span></div></article>
         </div>
+      </div>
+    </section>
+
+    <section class="section sources" id="sources">
+      <div class="wrap">
+        <div class="section-heading"><div><p class="kicker">02 / ИСТОЧНИКИ</p><h2>Все моды.<br><span>Одна вкладка.</span></h2></div><p>Восемь источников в одном поиске — с фильтром под загрузчик твоей сборки.</p></div>
+        <div class="source-grid">
+          <article class="source-card"><h3>Modrinth</h3><p>Моды с обязательными зависимостями, сборки .mrpack и ресурспаки.</p></article>
+          <article class="source-card"><h3>CurseForge</h3><p>Моды, сборки manifest.json и ресурспаки. Нужен бесплатный API-ключ.</p></article>
+          <article class="source-card"><h3>Hangar</h3><p>Плагины Paper для серверов — файл сохраняется в server-plugins.</p></article>
+          <article class="source-card"><h3>Smithed</h3><p>Датапаки и ресурспаки прямо из сообщества.</p></article>
+          <article class="source-card"><h3>GitHub</h3><p>Fabric .jar из последнего релиза репозитория. Токен поднимает лимит.</p></article>
+          <article class="source-card"><h3>По ссылке</h3><p>Прямая ссылка на .jar, .zip или .mrpack с любого сайта.</p></article>
+          <article class="source-card"><h3>Horizon (Rust)</h3><p>Официальный реестр модов для Minecraft на Rust: .hmod и сборки .hpack.</p></article>
+          <article class="source-card"><h3>Rust: GitHub</h3><p>.hmod из последнего релиза репозитория, которого ещё нет в реестре.</p></article>
+        </div>
+        <p class="source-note">Источники не смешиваются: Java-сборки видят только Modrinth, CurseForge, Hangar, Smithed и GitHub, а Horizon — только свой реестр и Rust-раздел GitHub. Скачанные моды сверяются по файлам, поэтому удалённый мод можно поставить снова.</p>
+      </div>
+    </section>
+
+    <section class="section download" id="download">
+      <div class="wrap">
+        <div class="section-heading"><div><p class="kicker">03 / СКАЧАТЬ</p><h2>Один файл —<br><span>и в путь.</span></h2></div><p>Свежая версия 2.2.6A лежит в релизах: установщики, portable-архивы и checksums.</p></div>
+        <div class="download-grid">
+          <article class="download-card"><span class="os">WINDOWS</span><h3>Windows 10 / 11</h3><p>Установщик с выбором папки, ярлыками на рабочий стол и в меню «Пуск».</p><p class="file-note">EMBER.Launcher.Setup.*.exe · NSIS, x64</p><a class="button primary" href="https://github.com/blddv/Ember-Launcher/releases/latest"><span aria-hidden="true">↓</span> Скачать для Windows</a></article>
+          <article class="download-card"><span class="os">LINUX</span><h3>Linux x86_64</h3><p>AppImage без установки, пакет .deb для Ubuntu/Debian и tar.gz с бинарником.</p><p class="file-note">*.AppImage · *.deb · *.tar.gz</p><a class="button primary" href="https://github.com/blddv/Ember-Launcher/releases/latest"><span aria-hidden="true">↓</span> Скачать для Linux</a></article>
+          <article class="download-card"><span class="os">MACOS</span><h3>macOS Intel / Apple</h3><p>DMG и ZIP для обеих архитектур. Неподписанное приложение открывается через правую кнопку.</p><p class="file-note">*-mac-x64 / *-mac-arm64 · .dmg и .zip</p><a class="button primary" href="https://github.com/blddv/Ember-Launcher/releases/latest"><span aria-hidden="true">↓</span> Скачать для macOS</a></article>
+        </div>
+        <p class="download-extra">В каждом релизе есть <code>SHA256SUMS.txt</code> для проверки файлов, а для macOS и Linux в README — инструкции по разблокировке и запуску из исходников. <a href="https://github.com/blddv/Ember-Launcher#сборка">Подробнее ↗</a></p>
       </div>
     </section>
 
     <section class="section start" id="start">
       <div class="wrap start-grid">
-        <div><p class="kicker">02 / ПЕРВЫЙ ЗАПУСК</p><h2>От загрузки<br><span>до приключения.</span></h2><p class="lead">Несколько шагов — и можно возвращаться в любимый мир или создавать новый.</p><a class="text-link" href="https://github.com/blddv/Ember-Launcher#сборка">Полная инструкция на GitHub <span aria-hidden="true">↗</span></a></div>
+        <div><p class="kicker">04 / ПЕРВЫЙ ЗАПУСК</p><h2>От загрузки<br><span>до приключения.</span></h2><p class="lead">Несколько шагов — и можно возвращаться в любимый мир или создавать новый.</p><a class="text-link" href="https://github.com/blddv/Ember-Launcher#сборка">Полная инструкция на GitHub <span aria-hidden="true">↗</span></a></div>
         <div class="steps">
-          <article><span>01</span><div><h3>Скачай EMBER</h3><p>Открой последний релиз и выбери файл для своей системы: Windows, Linux или macOS.</p></div></article>
+          <article><span>01</span><div><h3>Скачай EMBER</h3><p>Выбери файл для своей системы в разделе выше или в последнем релизе на GitHub.</p></div></article>
           <article><span>02</span><div><h3>Настрой профиль</h3><p>Запусти лаунчер, добавь аккаунт, выбери версию Minecraft и, если нужно, модлоадер.</p></div></article>
           <article><span>03</span><div><h3>Создай свою сборку</h3><p>Добавь моды и ресурсы, настрой игру и нажми «Играть».</p></div></article>
         </div>
@@ -58,14 +97,32 @@
     </section>
 
     <section class="section details" id="details">
-      <div class="wrap"><div class="section-heading"><div><p class="kicker">03 / ЕСТЬ ЧТО ИССЛЕДОВАТЬ</p><h2>Выбирай свой <span>путь.</span></h2></div><p>Новые идеи и экспериментальные возможности — с честным описанием их ограничений.</p></div>
-        <div class="detail-grid"><article><span class="detail-label">ПЛАТФОРМЫ</span><h3>Horizon и Rustcraft <span>↗</span></h3><p>Экспериментальные альтернативные клиенты на Rust. Нужна ваша копия Minecraft Java Edition 26.3. На данный момент Horizon не запускается; Rustcraft в разработке и не поддерживает моды.</p></article><article><span class="detail-label">ЭКСПЕРИМЕНТ</span><h3>Orange Visuals <span>↗</span></h3><p>Клиентский Fabric-мод для Minecraft 1.21.1. Опциональные метки EMBER требуют отдельного relay-сервиса и не подтверждают личность игрока.</p></article></div>
+      <div class="wrap"><div class="section-heading"><div><p class="kicker">05 / ЕСТЬ ЧТО ИССЛЕДОВАТЬ</p><h2>Выбирай свой <span>путь.</span></h2></div><p>Новые идеи и экспериментальные возможности — с честным описанием их ограничений.</p></div>
+        <div class="detail-grid">
+          <article><span class="detail-label">ПЛАТФОРМЫ</span><h3>Horizon и Rustcraft <span>↗</span></h3><p>Экспериментальные альтернативные клиенты на Rust. Нужна ваша копия Minecraft Java Edition 26.3. На данный момент Horizon не запускается; Rustcraft в разработке и не поддерживает моды.</p></article>
+          <article><span class="detail-label">ЭКСПЕРИМЕНТ</span><h3>Orange Visuals <span>↗</span></h3><p>Клиентский Fabric-мод для Minecraft 1.21.1 с HUD, картой и шейдерами. Опциональные метки EMBER требуют отдельного relay-сервиса и не подтверждают личность игрока.</p></article>
+          <article><span class="detail-label">БЕЗОПАСНОСТЬ</span><h3>Токены под ключ <span>↗</span></h3><p>Токены Microsoft и Ely.by шифруются на диске через системное хранилище ключей (DPAPI, Keychain, keyring) и не попадают в интерфейс или логи.</p></article>
+          <article><span class="detail-label">ЧЕСТНО ОБ ОГРАНИЧЕНИЯХ</span><h3>Без сюрпризов <span>↗</span></h3><p>Некоторые файлы CurseForge доступны только вручную, GitHub-поиск менее точен, а Horizon и Rustcraft пока экспериментальные.</p></article>
+        </div>
         <p class="details-note">Совместимость зависит от версии Minecraft и модлоадера. Некоторые файлы CurseForge могут требовать ручной загрузки. <a href="https://github.com/blddv/Ember-Launcher#ограничения">Все ограничения ↗</a></p>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq">
+      <div class="wrap"><div class="section-heading"><div><p class="kicker">06 / ВОПРОСЫ</p><h2>Частые <span>вопросы.</span></h2></div><p>Коротко о главном. Подробности — в README на GitHub.</p></div>
+        <div class="faq-list">
+          <details class="faq-item"><summary>Нужно ли устанавливать Java отдельно?</summary><p>Нет. Если путь к Java не задан, лаунчер сам скачает нужную версию через Adoptium — в том числе Java 25 для подготовки данных Minecraft на Rust.</p></details>
+          <details class="faq-item"><summary>Какие аккаунты поддерживаются?</summary><p>Microsoft (официальный вход по коду через microsoft.com/link), Ely.by (логин и пароль, поддержка 2FA через <code>пароль:код</code>) и оффлайн-режим. Аккаунт Ely.by для Rust-сборок не нужен — ник задаётся в настройках.</p></details>
+          <details class="faq-item"><summary>Это безопасно?</summary><p>Лаунчер открытый (WTFPL), токены шифруются на диске через системное хранилище ключей и не попадают в интерфейс и логи. Файлы модов сверяются по размеру и SHA-256, а для проверки каждого скачанного файла в релизах есть SHA256SUMS.txt.</p></details>
+          <details class="faq-item"><summary>Нужен ли API-ключ CurseForge?</summary><p>Да, бесплатный — он нужен, чтобы CurseForge отдавал моды и сборки. Остальные источники работают без ключа; необязательный токен GitHub только поднимает лимит запросов.</p></details>
+          <details class="faq-item"><summary>Что с Minecraft на Rust — Horizon и Rustcraft?</summary><p>Это отдельная платформа во вкладке «Minecraft Rust», а не загрузчик. Нужна ваша копия Minecraft Java Edition 26.3; Horizon сейчас не запускается, Rustcraft в разработке. Подробности и ограничения — в README.</p></details>
+          <details class="faq-item"><summary>Сколько это стоит?</summary><p>Ничего. Лаунчер бесплатный и распространяется по лицензии WTFPL — исходники открыты, вклады приветствуются.</p></details>
+        </div>
       </div>
     </section>
 
     <section class="cta"><div class="wrap cta-inner"><div><p class="kicker">ГОТОВ К НОВОМУ МИРУ?</p><h2>Начни с <span>EMBER.</span></h2><p>Твоя следующая история ждёт тебя.</p></div><a class="button primary" href="https://github.com/blddv/Ember-Launcher/releases/latest"><span aria-hidden="true">↓</span> Перейти к загрузке</a></div></section>
   </main>
-  <footer><div class="wrap footer-inner"><a class="brand" href="#top"><img src="assets/icon.png" alt=""><span>EMBER <small>LAUNCHER</small></span></a><p>Сделано для тех, кто любит создавать свои миры.</p><div><a href="https://github.com/blddv/Ember-Launcher">GitHub ↗</a><a href="https://github.com/blddv/Ember-Launcher/releases">Релизы ↗</a><a href="https://github.com/blddv/Ember-Launcher/issues">Сообщить о проблеме ↗</a></div></div><div class="wrap footer-bottom">EMBER Launcher — независимый проект. Не является официальным продуктом Minecraft и не связан с Mojang или Microsoft.</div></footer>
+  <footer><div class="wrap footer-inner"><a class="brand" href="#top"><img src="assets/icon.png" alt=""><span>EMBER <small>LAUNCHER</small></span></a><p>Сделано для тех, кто любит создавать свои миры.</p><div><a href="https://github.com/blddv/Ember-Launcher">GitHub ↗</a><a href="https://github.com/blddv/Ember-Launcher/releases">Релизы ↗</a><a href="https://github.com/blddv/Ember-Launcher#readme">Документация ↗</a><a href="https://github.com/blddv/Ember-Launcher/blob/main/LICENSE">Лицензия WTFPL ↗</a><a href="https://github.com/blddv/Ember-Launcher/issues">Сообщить о проблеме ↗</a></div></div><div class="wrap footer-bottom">EMBER Launcher — независимый проект. Не является официальным продуктом Minecraft и не связан с Mojang или Microsoft.</div></footer>
 </body>
 </html>
