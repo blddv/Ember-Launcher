@@ -1,6 +1,8 @@
 # EMBER Launcher
 
-Лаунчер Minecraft в фирменных цветах: **#050B1A** (тёмно-синий) и **#FF7100** (оранжевый).
+**[Сайт проекта](https://blddv.github.io/Ember-Launcher/)** · **[Скачать последний релиз](https://github.com/blddv/Ember-Launcher/releases/latest)** · **[Сообщить о проблеме](https://github.com/blddv/Ember-Launcher/issues)**
+
+**EMBER Launcher** — открытый лаунчер для Minecraft Java Edition. Выбирайте версии и модлоадеры, создавайте отдельные сборки и устанавливайте моды и ресурсы из разных источников. Доступен для Windows, Linux и macOS.
 
 ## Что умеет
 
