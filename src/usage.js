@@ -12,7 +12,7 @@ const store = require('./store');
 const http = require('./http');
 const { ctx } = require('./app-context');
 
-const SITE = 'https://ember-service.vercel.app';
+const SITE = 'https://ember-launcher-site.vercel.app';
 const HEARTBEAT_MS = 120 * 1000;
 
 let timer = null;
