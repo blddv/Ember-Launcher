@@ -166,11 +166,19 @@ public final class TerrainMap {
     // ---------- внутреннее ----------
 
     private void reset(MinecraftClient mc, World w, int s) {
+//#if mc1215
+        NativeImageBackedTexture fresh = new NativeImageBackedTexture(s, s, false);
+//#else
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(s, s, true);
+//#endif
         fresh.setFilter(false, false);   // точные пиксели, без размытия
         NativeImage img = fresh.getImage();
         if (img != null) {
+//#if mc1215
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setPixelABGR(x, y, 0);
+//#else
             for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColor(x, y, 0);
+//#endif
         }
         NativeImageBackedTexture old = texture;
         texture = fresh;
@@ -204,10 +212,17 @@ public final class TerrainMap {
         int px = Math.floorMod(x, s);
         int pz = Math.floorMod(z, s);
         int c = sample(w, x, z);
+//#if mc1215
+        if (img.getPixel(px, pz) != c) {
+            img.setPixelABGR(px, pz, c);
+            dirty = true;
+        }
+//#else
         if (img.getColor(px, pz) != c) {
             img.setColor(px, pz, c);
             dirty = true;
         }
+//#endif
     }
 
     /**

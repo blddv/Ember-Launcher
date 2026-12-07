@@ -3,6 +3,13 @@ package com.ember.visuals;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+//#if mc1215
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.state.GuiTextRenderState;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.text.Text;
+import java.util.function.Function;
+//#endif
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
@@ -31,12 +38,23 @@ public final class GameDrawModernCompat implements GameDraw<DrawContext> {
 
     @Override
     public void text(DrawContext ctx, String value, int x, int y, int argb) {
+//#if mc1215
+        // 1.21.5: текст идёт через GuiRenderState (кэш GUI), drawTextWithShadow убран.
+        ctx.state.addText(new GuiTextRenderState(tr(), Text.literal(value).asOrderedText(),
+                ctx.getMatrices().peek().getPositionMatrix(), x, y, argb, 0, true, false,
+                new ScreenRectangle(x, y, tr().getWidth(value), tr().fontHeight)));
+//#else
         ctx.drawTextWithShadow(tr(), value, x, y, argb);
+//#endif
     }
 
     @Override
     public void textCentered(DrawContext ctx, String value, int centerX, int y, int argb) {
+//#if mc1215
+        text(ctx, value, centerX - tr().getWidth(value) / 2, y, argb);
+//#else
         ctx.drawCenteredTextWithShadow(tr(), value, centerX, y, argb);
+//#endif
     }
 
     @Override

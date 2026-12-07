@@ -12,6 +12,10 @@ group = project.maven_group
 def legacy = (project.findProperty('legacy') ?: 'false').toString() == 'true'
 // Java 17 нужна для 1.20.1: Loom 1.7 отвергает class-файлы версии 21 при старых MC.
 def javaRelease = (project.findProperty('release') ?: '21').toInteger()
+// 1.21.5 перевёл NativeImage/DrawContext на новый API (getPixel/setPixelABGR,
+// drawTexture с Function<Identifier, RenderLayer>): в коде такие места помечены
+// маркером mc1215, и нужный вариант включается препроцессором.
+def mc1215 = (project.findProperty('mc1215') ?: 'false').toString() == 'true'
 
 base {
     archivesName = project.archives_base_name
@@ -77,6 +81,49 @@ processResources {
         expand "version": project.version
     }
 }
+
+// Мини-препроцессор для двух вариантов API: файлы .java обрабатываются до javac,
+// строки с //#if mc1215 / //#if !mc1215 оставляют только подходящую ветку.
+tasks.register('preprocessSources') {
+    def srcDir = file('src/main/java')
+    def outDir = file("$buildDir/preprocessed/src/main/java")
+    def useNew = mc1215
+    inputs.dir(srcDir)
+    inputs.property('useNew', useNew)
+    outputs.dir(outDir)
+    doLast {
+        outDir.deleteDir()
+        fileTree(srcDir).matching { include '**/*.java' }.each { file ->
+            def rel = srcDir.toPath().relativize(file.toPath()).toString()
+            def target = new File(outDir, rel)
+            target.parentFile.mkdirs()
+            def stack = []
+            def keep = true
+            def out = new StringBuilder()
+            file.eachLine('UTF-8') { line ->
+                def m = line =~ /^\s*\/\/#if(!?)\s*(\w+)\s*$/
+                def e = line =~ /^\s*\/\/#else\s*$/
+                def n = line =~ /^\s*\/\/#endif\s*$/
+                if (m.matches()) {
+                    def value = (m[0][1] == '!') ? !useNew : useNew
+                    stack.push([parent: keep, value: value])
+                    keep = keep && value
+                } else if (e.matches() && stack) {
+                    def top = stack.peek()
+                    keep = top.parent && !top.value
+                } else if (n.matches() && stack) {
+                    keep = stack.pop().parent
+                } else if (keep) {
+                    out.append(line).append('\n')
+                }
+            }
+            target.text = out.toString()
+        }
+    }
+}
+
+sourceSets.main.java.srcDirs = ["$buildDir/preprocessed/src/main/java"]
+compileJava.dependsOn preprocessSources
 
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
