@@ -106,13 +106,13 @@ tasks.register('preprocessSources') {
                 def n = line =~ /^\s*\/\/#endif\s*$/
                 if (m.matches()) {
                     def value = (m[0][1] == '!') ? !useNew : useNew
-                    stack.push([parent: keep, value: value])
+                    stack.add([parent: keep, value: value])
                     keep = keep && value
                 } else if (e.matches() && stack) {
-                    def top = stack.peek()
+                    def top = stack[stack.size() - 1]
                     keep = top.parent && !top.value
                 } else if (n.matches() && stack) {
-                    keep = stack.pop().parent
+                    keep = stack.remove(stack.size() - 1).parent
                 } else if (keep) {
                     out.append(line).append('\n')
                 }
