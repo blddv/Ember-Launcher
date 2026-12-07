@@ -1,7 +1,6 @@
 package com.ember.visuals;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -20,12 +19,8 @@ public final class FullMapScreen extends Screen {
     private static final int FOOT = 8;
     private static final double REMOVE_RADIUS = 8.0;
     private static final double MAX_ZOOM = 4.0;
-    private static final int PANEL = 0xE6050B1A;
-    private static final int ACCENT = 0xFFFF7100;
-    private static final int EDGE = 0x66FF7100;
-    private static final int TEXT = 0xFFF2F2F2;
-    private static final int MUTED = 0xFF8FA3C7;
     private static final int BG = 0xFF0A1530;
+    private static final GameDraw<DrawContext> D = GameDrawModernCompat.INSTANCE;
 
     private final TerrainMap map = new TerrainMap(Identifier.of("orangevisuals", "fullmap"));
     private double cx;
@@ -103,13 +98,12 @@ public final class FullMapScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        TextRenderer tr = textRenderer;
+        Theme theme = Theme.of(OrangeVisualsClient.CONFIG);
 
-        ctx.fill(0, 0, width, height, 0xE6050B1A);
-        ctx.drawCenteredTextWithShadow(tr, "КАРТА МИРА", width / 2, 6, ACCENT);
-        ctx.drawCenteredTextWithShadow(tr,
-                "ЛКМ — метка · ПКМ — удалить · колесо — зум · тяни — сдвиг · N или Esc — закрыть",
-                width / 2, 18, MUTED);
+        D.fill(ctx, 0, 0, width, height, theme.panel(0.92));
+        D.textCentered(ctx, "КАРТА МИРА", width / 2, 6, theme.accent);
+        D.textCentered(ctx, "ЛКМ — метка · ПКМ — удалить · колесо — зум · тяни — сдвиг · N или Esc — закрыть",
+                width / 2, 18, theme.muted);
 
         int avail = Math.min(width - 40, height - HEAD - FOOT - 8);
         areaSize = Math.max(64, avail);
@@ -117,53 +111,60 @@ public final class FullMapScreen extends Screen {
         areaY = HEAD;
 
         // Рамка и фон
-        ctx.fill(areaX - 1, areaY - 1, areaX + areaSize + 1, areaY + areaSize + 1, EDGE);
-        ctx.fill(areaX, areaY, areaX + areaSize, areaY + areaSize, BG);
+        D.fill(ctx, areaX - 1, areaY - 1, areaX + areaSize + 1, areaY + areaSize + 1, theme.accent & 0x66FFFFFF);
+        D.fill(ctx, areaX, areaY, areaX + areaSize, areaY + areaSize, BG);
 
         double ppb = ppb();
         double scx = centerX();
         double scy = centerY();
 
-        ctx.enableScissor(areaX, areaY, areaX + areaSize, areaY + areaSize);
+        D.scissor(ctx, true, areaX, areaY, areaX + areaSize, areaY + areaSize);
         if (map.ready()) {
             double x0 = scx + (map.originX() - cx) * ppb;
             double y0 = scy + (map.originZ() - cz) * ppb;
             map.draw(ctx, x0, y0, ppb);
+            if (OrangeVisualsClient.CONFIG.minimapChunkGrid) drawChunkGrid(ctx, scx, scy, ppb, theme);
         } else {
-            ctx.drawCenteredTextWithShadow(tr, "Загрузка карты…", (int) scx, (int) scy, MUTED);
+            D.textCentered(ctx, "Загрузка карты…", (int) scx, (int) scy, theme.muted);
         }
 
         if (mc.world != null) {
+            // Метки у края карты: подсказка, в какую сторону идти
             for (Waypoints.Point p : Waypoints.inDim(dim(mc))) {
                 double sx = scx + (p.x + 0.5 - cx) * ppb;
                 double sy = scy + (p.z + 0.5 - cz) * ppb;
                 if (sx < areaX - 20 || sx > areaX + areaSize + 20 || sy < areaY - 20 || sy > areaY + areaSize + 20) continue;
                 int ix = (int) Math.round(sx);
                 int iy = (int) Math.round(sy);
-                ctx.fill(ix - 4, iy - 4, ix + 4, iy + 4, 0xFF050B1A);
-                ctx.fill(ix - 3, iy - 3, ix + 3, iy + 3, p.color);
-                ctx.drawTextWithShadow(tr, p.name, ix + 6, iy - 4, p.color);
+                D.fill(ctx, ix - 4, iy - 4, ix + 4, iy + 4, 0xFF050B1A);
+                D.fill(ctx, ix - 3, iy - 3, ix + 3, iy + 3, p.color);
+                D.text(ctx, p.name, ix + 6, iy - 4, p.color);
+                double dist = Math.hypot(p.x + 0.5 - cx, p.z + 0.5 - cz);
+                if (dist > 1) {
+                    String m = Math.round(dist) + " бл";
+                    D.text(ctx, m, ix + 6, iy + 6, theme.muted);
+                }
             }
         }
-        ctx.disableScissor();
+        D.scissor(ctx, false, 0, 0, 0, 0);
 
         // Подсказка с координатами под курсором
         if (inside(mouseX, mouseY)) {
             int bx = (int) Math.floor(worldX(mouseX));
             int bz = (int) Math.floor(worldZ(mouseY));
             String t = "X " + bx + "  Z " + bz + "  ·  зум " + String.format("%.1f", zoom) + "×";
-            int tw = tr.getWidth(t);
+            int tw = D.width(t);
             int tx = areaX + 4;
             int ty = areaY + areaSize - 12;
-            ctx.fill(tx - 3, ty - 3, tx + tw + 3, ty + 10, PANEL);
-            ctx.drawTextWithShadow(tr, t, tx, ty, TEXT);
+            D.fill(ctx, tx - 3, ty - 3, tx + tw + 3, ty + 10, theme.panel(0.8));
+            D.text(ctx, t, tx, ty, theme.text);
         }
 
         if (mc.world == null) {
-            ctx.drawCenteredTextWithShadow(tr, "Нет мира", width / 2, areaY + areaSize / 2, MUTED);
+            D.textCentered(ctx, "Нет мира", width / 2, areaY + areaSize / 2, theme.muted);
         } else {
             int n = Waypoints.countIn(dim(mc));
-            ctx.drawTextWithShadow(tr, "Меток в этом мире: " + n, areaX, areaY + areaSize + 3, MUTED);
+            D.text(ctx, "Меток в этом мире: " + n, areaX, areaY + areaSize + 3, theme.muted);
         }
     }
 

@@ -6,6 +6,11 @@ plugins {
 version = project.mod_version
 group = project.maven_group
 
+// Стек рендера 1.20.1: HUD рисуется через VertexConsumerProvider, а не DrawContext.
+def legacy = (project.findProperty('legacy') ?: 'false').toString() == 'true'
+// Java 17 нужна для 1.20.1: Loom 1.7 отвергает class-файлы версии 21 при старых MC.
+def javaRelease = (project.findProperty('release') ?: '21').toInteger()
+
 base {
     archivesName = project.archives_base_name
 }
@@ -28,6 +33,40 @@ dependencies {
     include "org.jcraft:jorbis:0.0.17"
 }
 
+// Исходники совместимости: для 1.20.1 подменяют HUD, миксины и отрисовку общего слоя.
+sourceSets {
+    main {
+        if (legacy) {
+            java {
+                srcDir 'src/legacy/java'
+                exclude 'com/ember/visuals/*Compat.java'
+            }
+            resources {
+                srcDir 'src/legacy/resources'
+            }
+        }
+    }
+    legacyCompat {
+        java.srcDir 'src/legacy/java'
+        include 'com/ember/visuals/*Compat.java'
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
+}
+
+if (legacy) {
+    // Профиль 1.20.1: общий слой использует затенение, а не DrawContext.
+    sourceSets.main.java.exclude 'com/ember/visuals/HudOverlay.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/GameDraw.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/mixin/*.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/TerrainMap.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/Minimap.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/MinimapResizeScreen.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/MapSettingsScreen.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/FullMapScreen.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/OrangeScreen.java'
+    sourceSets.legacyCompat.java.exclude 'com/ember/visuals/GameDrawCompat.java'
+}
+
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
@@ -37,11 +76,11 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
-    it.options.release = 21
+    it.options.release = javaRelease
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.toVersion(javaRelease)
+    targetCompatibility = JavaVersion.toVersion(javaRelease)
 }

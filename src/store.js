@@ -15,7 +15,6 @@ const DEFAULTS = {
   height: 720,
   fullscreen: false,
   closeOnLaunch: false,     // свернуть лаунчер после старта игры
-  showLogOnLaunch: false,   // сразу открыть лог на главной
   hideOnClose: true,        // при закрытии окна сворачивать в трей, а не убивать игру
   rustPlayerName: '',       // ник в Minecraft на Rust (Horizon --name, Rustcraft)
   // Интерфейс
@@ -72,6 +71,25 @@ const DEFAULTS = {
     musicShuffle: false,
     musicRepeat: 'all',     // off | all | one
     musicVolume: 0.6,
+    // 1.8.0: оформление и новые элементы HUD
+    theme: 'ember',         // ember | midnight | mint | mono
+    hudLayout: 0,           // 0 — панель строк, 1 — чипы
+    hudTime: false,
+    hudSpeed: false,
+    hudBiome: false,
+    hudTarget: false,
+    hudArmor: false,
+    hudSession: false,
+    hudBackground: 0.72,
+    crosshairDynamic: false,
+    crosshairHit: false,
+    minimapWaypointLabels: false,
+    minimapNorthLock: true,
+    minimapCoords: true,
+    minimapChunkGrid: false,
+    minimapZoomStep: 16,
+    mapKey: 78,             // N — полная карта
+    waypointKey: 66,        // B — метка
   },
 };
 

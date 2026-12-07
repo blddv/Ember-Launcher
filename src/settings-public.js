@@ -2,7 +2,7 @@
 const { publicAccount } = require('./secure');
 const EDITABLE = new Set([
   'ram', 'javaPath', 'jvmArgs', 'gcPreset', 'width', 'height', 'fullscreen',
-  'closeOnLaunch', 'showLogOnLaunch', 'hideOnClose', 'rustPlayerName', 'animations',
+  'closeOnLaunch', 'hideOnClose', 'rustPlayerName', 'animations',
   'curseforgeKey', 'githubToken', 'language', 'perf', 'orangeVisuals',
 ]);
 function publicSettings(data, active) {

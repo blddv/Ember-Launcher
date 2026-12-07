@@ -5,6 +5,8 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
@@ -19,10 +21,12 @@ public final class MapSettingsScreen extends Screen {
     private static final int W = 220;
     private static final int ROW = 24;
     private static final int BTN_H = 20;
-    private static final int PANEL_BG = 0xF2050B1A;
-    private static final int ACCENT = 0xFFFF7100;
-    private static final int MUTED = 0xFF8FA3C7;
+    private static final GameDraw<DrawContext> D = GameDrawModernCompat.INSTANCE;
     private static final String[] CORNERS = {"слева сверху", "справа сверху", "слева снизу", "справа снизу"};
+
+    private int mapKey = OrangeVisualsClient.CONFIG.mapKey;
+    private int waypointKey = OrangeVisualsClient.CONFIG.waypointKey;
+    private int listening = 0;
 
     private final Screen parent;
     private final Config c = OrangeVisualsClient.CONFIG;
@@ -39,13 +43,15 @@ public final class MapSettingsScreen extends Screen {
     @Override
     protected void init() {
         pw = W + 60;
-        ph = 372;
+        ph = 392;
         px = width / 2 - pw / 2;
         py = Math.max(6, height / 2 - ph / 2);
         int x = width / 2 - W / 2;
         int top = py + 40;
         int r = 0;
 
+        // Когда карта выключена, тонкие настройки не нужны: остаётся один переключатель
+        if (c.minimap) {
         toggle(x, top + ROW * r++, "Миникарта", () -> c.minimap, v -> c.minimap = v);
         toggle(x, top + ROW * r++, "Вращение по взгляду", () -> c.minimapRotate, v -> c.minimapRotate = v);
         toggle(x, top + ROW * r++, "Круглая форма", () -> c.minimapRound, v -> c.minimapRound = v);
@@ -56,21 +62,26 @@ public final class MapSettingsScreen extends Screen {
         button(x, top + ROW * r++, W, () -> Text.literal("Угол: " + CORNERS[c.minimapCorner]),
                 () -> c.minimapCorner = (c.minimapCorner + 1) % CORNERS.length);
 
-        r++;
-        button(x, top + ROW * r++, W, () -> Text.literal("Размер мышью (кружок в центре)"),
-                () -> MinecraftClient.getInstance().setScreen(new MinimapResizeScreen(this)));
-        button(x, top + ROW * r++, W, () -> Text.literal("Полноэкранная карта (N)"),
-                () -> MinecraftClient.getInstance().setScreen(new FullMapScreen()));
-        button(x, top + ROW * r++, W, () -> Text.literal("Метка в текущей позиции (B)"), () -> {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.player != null && mc.world != null) {
-                Waypoints.add(Waypoints.dimOf(mc.world), mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
-            }
-        });
-        button(x, top + ROW * r++, W, () -> Text.literal("Очистить метки в этом мире"), () -> {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.world != null) Waypoints.clear(Waypoints.dimOf(mc.world));
-        });
+        toggle(x, top + ROW * r++, "Подписи меток", () -> c.minimapWaypointLabels, v -> c.minimapWaypointLabels = v);
+        toggle(x, top + ROW * r++, "Метка N", () -> c.minimapNorthLock, v -> c.minimapNorthLock = v);
+        toggle(x, top + ROW * r++, "Координаты под картой", () -> c.minimapCoords, v -> c.minimapCoords = v);
+        toggle(x, top + ROW * r++, "Сетка чанков на полной карте", () -> c.minimapChunkGrid, v -> c.minimapChunkGrid = v);
+        slider(x, top + ROW * r++, "Шаг изменения размера", 4, 64, c.minimapZoomStep,
+                v -> c.minimapZoomStep = Math.round(v), v -> String.valueOf(Math.round(v)));
+        } else {
+            toggle(x, top + ROW * r++, "Миникарта", () -> c.minimap, v -> c.minimap = v);
+        }
+
+        // Клавиши работают прямо в игре: подсказки — здесь, без лишних кнопок-дублей.
+        // Перепривязка — по клику на строку с названием клавиши (как в лаунчере).
+        addDrawableChild(ButtonWidget.builder(Text.literal("Полная карта: " + keyName(mapKey)), b -> {
+            listening = listening == 1 ? 0 : 1;
+            b.setMessage(Text.literal(listening == 1 ? "Полная карта: нажмите клавишу…" : "Полная карта: " + keyName(c.mapKey)));
+        }).dimensions(x, top + ROW * r++, W, BTN_H).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Метка: " + keyName(waypointKey)), b -> {
+            listening = listening == 2 ? 0 : 2;
+            b.setMessage(Text.literal(listening == 2 ? "Метка: нажмите клавишу…" : "Метка: " + keyName(c.waypointKey)));
+        }).dimensions(x, top + ROW * r++, W, BTN_H).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Назад"), b -> close())
                 .dimensions(width / 2 - 80, py + ph - 30, 160, BTN_H).build());
@@ -92,6 +103,14 @@ public final class MapSettingsScreen extends Screen {
     private void slider(int x, int y, String label, double min, double max, double cur,
                         DoubleConsumer set, Function<Double, String> fmt) {
         addDrawableChild(new Slider(x, y, label, min, max, cur, set, fmt));
+    }
+
+    static String keyName(int code) {
+        try {
+            return InputUtil.fromKeyCode(code, 0).getLocalizedText().getString();
+        } catch (Exception e) {
+            return "клавиша " + code;
+        }
     }
 
     private static Text onOff(String label, boolean on) {
@@ -136,16 +155,17 @@ public final class MapSettingsScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fill(0, 0, width, height, 0x88000000);
-        ctx.fill(px, py, px + pw, py + ph, PANEL_BG);
-        ctx.fill(px, py, px + pw, py + 2, ACCENT);
-        ctx.drawCenteredTextWithShadow(textRenderer, "КАРТА И МЕТКИ", width / 2, py + 9, ACCENT);
-        ctx.drawCenteredTextWithShadow(textRenderer,
-                "M — вкл/выкл · [ ] — размер · B — метка · N — полная карта", width / 2, py + 21, MUTED);
+        Theme theme = Theme.of(c);
+        D.fill(ctx, 0, 0, width, height, 0x88000000);
+        D.fill(ctx, px, py, px + pw, py + ph, theme.panel(0.95));
+        D.fill(ctx, px, py, px + pw, py + 2, theme.accent);
+        D.textCentered(ctx, "КАРТА И МЕТКИ", width / 2, py + 9, theme.accent);
+        D.textCentered(ctx, "M — вкл/выкл · [ ] — размер · " + keyName(c.waypointKey) + " — метка · "
+                + keyName(c.mapKey) + " — полная карта", width / 2, py + 21, theme.muted);
 
         MinecraftClient mc = MinecraftClient.getInstance();
         int n = mc.world == null ? 0 : Waypoints.countIn(Waypoints.dimOf(mc.world));
-        ctx.drawCenteredTextWithShadow(textRenderer, "Меток в этом мире: " + n, width / 2, py + ph - 44, MUTED);
+        D.textCentered(ctx, "Меток в этом мире: " + n, width / 2, py + ph - 44, theme.muted);
 
         super.render(ctx, mouseX, mouseY, delta);
     }
@@ -153,6 +173,26 @@ public final class MapSettingsScreen extends Screen {
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         // Затемнение рисуем в render(), без размытия и двойного фона
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (listening != 0) {
+            if (keyCode != GLFW.GLFW_KEY_ESCAPE && keyCode != GLFW.GLFW_KEY_UNKNOWN) {
+                if (listening == 1) {
+                    c.mapKey = keyCode;
+                    mapKey = keyCode;
+                } else {
+                    c.waypointKey = keyCode;
+                    waypointKey = keyCode;
+                }
+                c.save();
+            }
+            listening = 0;
+            clearAndInit();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

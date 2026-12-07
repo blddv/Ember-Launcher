@@ -24,6 +24,8 @@ function registerAppIpc() {
     ozone: require('./linux-backend').LINUX_BACKEND.ozone,
     bundledMod: mods.SUPPORTED_VERSIONS,
     bundledModVersion: mods.bundledVersion(),
+    modTargets: mods.MOD_TARGETS,
+    modBuilds: Object.keys(mods.BUILDS),
     loaders: instances.LOADERS,
     javaLoaders: instances.JAVA_LOADERS,
     rustPlatforms: rust.list(),

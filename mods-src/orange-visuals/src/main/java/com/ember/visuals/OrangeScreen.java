@@ -15,25 +15,36 @@ import java.util.function.DoubleConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** Меню Orange Visuals: открывается коротким нажатием клавиши меню (по умолчанию R SHIFT). Все изменения применяются сразу. */
+/**
+ * Меню Orange Visuals: открывается коротким нажатием клавиши меню (по умолчанию R SHIFT).
+ *
+ * Устроено как лаунчер: слева вкладки (HUD, Визуал, Карта, Музыка), справа настройки
+ * выбранной вкладки, внизу — только нужные кнопки. Все изменения применяются сразу.
+ */
 public class OrangeScreen extends Screen {
-    private static final int COL_W = 176;
-    private static final int GAP = 14;
-    private static final int ROW = 24;
+    private static final int COL_W = 196;
+    private static final int TAB_W = 132;
+    private static final int GAP = 16;
+    private static final int ROW = 23;
     private static final int BTN_H = 20;
-    private static final int PANEL_BG = 0xF2050B1A;
-    private static final int ACCENT = 0xFFFF7100;
+    private static final int HEADER_H = 52;
+    private static final int FOOTER_H = 40;
     private static final int TEXT = 0xFFF2F2F2;
-    private static final int MUTED = 0xFF8FA3C7;
     private static final String[] CORNERS = {"слева сверху", "справа сверху", "слева снизу", "справа снизу"};
     private static final String[] REPEAT_IDS = {"off", "all", "one"};
     private static final String[] REPEAT_NAMES = {"нет", "все", "один"};
+    private static final String[] TABS = {"HUD", "Визуал", "Карта", "Музыка"};
 
     private final Config c = OrangeVisualsClient.CONFIG;
+    private Theme theme;
     private int px;
     private int py;
     private int pw;
     private int ph;
+    /** 0 — HUD, 1 — визуал, 2 — карта, 3 — музыка */
+    private int tab = 0;
+    private long hudCountAt = 0L;
+    private int hudLines = 0;
 
     public OrangeScreen() {
         this(null);
@@ -45,78 +56,202 @@ public class OrangeScreen extends Screen {
 
     @Override
     protected void init() {
-        pw = COL_W * 3 + GAP * 2 + 40;
-        ph = 400;
+        theme = Theme.of(c);
+        pw = TAB_W + GAP + COL_W * 2 + GAP * 2 + 40;
+        ph = Math.min(height - 12, HEADER_H + 11 * ROW + 26 + FOOTER_H);
         px = width / 2 - pw / 2;
         py = Math.max(6, height / 2 - ph / 2);
-        int x1 = px + 20;
-        int x2 = x1 + COL_W + GAP;
-        int x3 = x2 + COL_W + GAP;
-        int top = py + 44;
 
-        // Колонка HUD
+        tabs();
+        switch (tab) {
+            case 1 -> visualTab();
+            case 2 -> mapTab();
+            case 3 -> musicTab();
+            default -> hudTab();
+        }
+        footer();
+    }
+
+    // ---------- вкладки слева ----------
+
+    private void tabs() {
+        int x = px + 16;
+        int y = py + HEADER_H;
+        for (int i = 0; i < TABS.length; i++) {
+            final int idx = i;
+            addDrawableChild(ButtonWidget.builder(Text.literal((i == tab ? "▍ " : "") + TABS[i]), b -> {
+                tab = idx;
+                clearAndInit();
+            }).dimensions(x, y + i * 34, TAB_W, 28).build());
+        }
+        // Быстрые действия вынесены из вкладок: они одинаково нужны везде
+        addDrawableChild(ButtonWidget.builder(Text.literal("Сброс темы"), b -> {
+            c.theme = "ember";
+            c.hudColorCustom = false;
+            c.save();
+            clearAndInit();
+        }).dimensions(x, py + ph - FOOTER_H - 52, TAB_W, BTN_H).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Слабый ПК: " + onOffShort(c.lowEnd)), b -> {
+            c.lowEnd = !c.lowEnd;
+            c.save();
+            b.setMessage(Text.literal("Слабый ПК: " + onOffShort(c.lowEnd)));
+        }).dimensions(x, py + ph - FOOTER_H - 30, TAB_W, BTN_H).build());
+    }
+
+    // ---------- вкладка HUD ----------
+
+    private void hudTab() {
+        int x1 = areaX();
+        int x2 = x1 + COL_W + GAP;
+        int top = py + HEADER_H;
         int r = 0;
+
+        button(x1, top + ROW * r++, COL_W, () -> Text.literal("Тема: " + Theme.name(c)), () -> {
+            int idx = 0;
+            for (int i = 0; i < Theme.IDs.length; i++) if (Theme.IDs[i].equals(c.theme)) idx = i;
+            c.theme = Theme.IDs[(idx + 1) % Theme.IDs.length];
+            theme = Theme.of(c);
+            c.save();
+        });
+        button(x1, top + ROW * r++, COL_W,
+                () -> Text.literal("Акцент: " + (c.hudColorCustom ? hex(c.hudColor) : "из темы")),
+                () -> {
+                    // Цикл по готовым акцентам: без ввода HEX в игре, но и без бесполезной кнопки
+                    int[] palette = {0xFF7100, 0x4C8DFF, 0x35E0A1, 0xFF4D9A, 0xC77DFF, 0xFFD400};
+                    c.hudColorCustom = true;
+                    int idx = 0;
+                    for (int i = 0; i < palette.length; i++) if (palette[i] == c.hudColor) idx = i;
+                    c.hudColor = palette[(idx + 1) % palette.length];
+                    theme = Theme.of(c);
+                    c.save();
+                });
+        button(x1, top + ROW * r++, COL_W,
+                () -> Text.literal("Раскладка: " + (c.hudLayout == 0 ? "панель" : "чипы")),
+                () -> { c.hudLayout = (c.hudLayout + 1) % 2; c.save(); });
+        slider(x1, top + ROW * r++, "Масштаб HUD", 0.6, 1.6, c.hudScale, v -> c.hudScale = v, v -> String.format("%.1f", v));
+        slider(x1, top + ROW * r++, "Фон панели", 0.2, 0.95, c.hudBackground, v -> c.hudBackground = v, this::pct);
+        button(x1, top + ROW * r++, COL_W, () -> Text.literal("Угол: " + CORNERS[c.hudCorner]),
+                () -> c.hudCorner = (c.hudCorner + 1) % CORNERS.length);
         toggle(x1, top + ROW * r++, "Счётчик FPS", () -> c.hudFps, v -> c.hudFps = v);
         toggle(x1, top + ROW * r++, "Координаты", () -> c.hudCoords, v -> c.hudCoords = v);
         toggle(x1, top + ROW * r++, "Курс (компас)", () -> c.hudDirection, v -> c.hudDirection = v);
         toggle(x1, top + ROW * r++, "Часы", () -> c.hudClock, v -> c.hudClock = v);
-        toggle(x1, top + ROW * r++, "Память (RAM)", () -> c.hudMemory, v -> c.hudMemory = v);
-        toggle(x1, top + ROW * r++, "CPS (клики)", () -> c.hudCps, v -> c.hudCps = v);
-        toggle(x1, top + ROW * r++, "Сейчас играет", () -> c.hudNowPlaying, v -> c.hudNowPlaying = v);
-        toggle(x1, top + ROW * r++, "Тосты о треке", () -> c.hudToasts, v -> c.hudToasts = v);
-        toggle(x1, top + ROW * r++, "Пинг", () -> c.hudPing, v -> c.hudPing = v);
-        toggle(x1, top + ROW * r++, "Эффекты зелий", () -> c.hudPotions, v -> c.hudPotions = v);
-        toggle(x1, top + ROW * r++, "Водяной знак", () -> c.watermark, v -> c.watermark = v);
-        toggle(x1, top + ROW * r++, "Меню по " + keyName(c.menuKey), () -> c.menuOnShift, v -> c.menuOnShift = v);
-        slider(x1, top + ROW * r++, "Масштаб HUD", 0.6, 1.6, c.hudScale, v -> c.hudScale = v, v -> String.format("%.1f", v));
-        button(x1, top + ROW * r, COL_W, () -> Text.literal("Угол: " + CORNERS[c.hudCorner]),
-                () -> c.hudCorner = (c.hudCorner + 1) % CORNERS.length);
+        toggle(x1, top + ROW * r++, "Время в игре", () -> c.hudTime, v -> c.hudTime = v);
 
-        // Колонка визуала
         r = 0;
-        toggle(x2, top + ROW * r++, "Зум на " + keyName(c.zoomKey), () -> c.zoom, v -> c.zoom = v);
-        slider(x2, top + ROW * r++, "Сила зума", 0.05, 1.0, c.zoomFactor, v -> c.zoomFactor = v,
+        toggle(x2, top + ROW * r++, "Скорость", () -> c.hudSpeed, v -> c.hudSpeed = v);
+        toggle(x2, top + ROW * r++, "Биом", () -> c.hudBiome, v -> c.hudBiome = v);
+        toggle(x2, top + ROW * r++, "Блок под прицелом", () -> c.hudTarget, v -> c.hudTarget = v);
+        toggle(x2, top + ROW * r++, "Прочность брони", () -> c.hudArmor, v -> c.hudArmor = v);
+        toggle(x2, top + ROW * r++, "Время в мире", () -> c.hudSession, v -> c.hudSession = v);
+        toggle(x2, top + ROW * r++, "Память (RAM)", () -> c.hudMemory, v -> c.hudMemory = v);
+        toggle(x2, top + ROW * r++, "CPS (клики)", () -> c.hudCps, v -> c.hudCps = v);
+        toggle(x2, top + ROW * r++, "Пинг", () -> c.hudPing, v -> c.hudPing = v);
+        toggle(x2, top + ROW * r++, "Эффекты зелий", () -> c.hudPotions, v -> c.hudPotions = v);
+        toggle(x2, top + ROW * r++, "Сейчас играет", () -> c.hudNowPlaying, v -> c.hudNowPlaying = v);
+        toggle(x2, top + ROW * r++, "Водяной знак", () -> c.watermark, v -> c.watermark = v);
+    }
+
+    // ---------- вкладка визуала ----------
+
+    private void visualTab() {
+        int x1 = areaX();
+        int x2 = x1 + COL_W + GAP;
+        int top = py + HEADER_H;
+        int r = 0;
+
+        toggle(x1, top + ROW * r++, "Зум на " + keyName(c.zoomKey), () -> c.zoom, v -> c.zoom = v);
+        slider(x1, top + ROW * r++, "Сила зума", 0.05, 1.0, c.zoomFactor, v -> c.zoomFactor = v,
                 v -> "FOV x" + String.format("%.2f", v));
-        toggle(x2, top + ROW * r++, "Тёплый фильтр", () -> c.warm, v -> c.warm = v);
-        slider(x2, top + ROW * r++, "Сила фильтра", 0.0, 1.0, c.warmStrength, v -> c.warmStrength = v, this::pct);
-        toggle(x2, top + ROW * r++, "Затемнение краёв", () -> c.vignette, v -> c.vignette = v);
-        slider(x2, top + ROW * r++, "Сила затемнения", 0.0, 1.0, c.vignetteStrength, v -> c.vignetteStrength = v, this::pct);
-        toggle(x2, top + ROW * r++, "Точка-прицел", () -> c.crosshairDot, v -> c.crosshairDot = v);
-        toggle(x2, top + ROW * r++, "Свой FOV", () -> c.customFov, v -> c.customFov = v);
-        slider(x2, top + ROW * r++, "FOV", 30, 150, c.fov, v -> c.fov = Math.round(v), v -> String.valueOf(Math.round(v)));
-        toggle(x2, top + ROW * r++, "Режим для слабых ПК", () -> c.lowEnd, v -> c.lowEnd = v);
-        button(x2, top + ROW * r++, COL_W, () -> Text.literal("Карта и метки…"),
-                () -> MinecraftClient.getInstance().setScreen(new MapSettingsScreen(this)));
+        toggle(x1, top + ROW * r++, "Свой FOV", () -> c.customFov, v -> c.customFov = v);
+        slider(x1, top + ROW * r++, "FOV", 30, 150, c.fov, v -> c.fov = Math.round(v), v -> String.valueOf(Math.round(v)));
+        toggle(x1, top + ROW * r++, "Тёплый фильтр", () -> c.warm, v -> c.warm = v);
+        slider(x1, top + ROW * r++, "Сила фильтра", 0.0, 1.0, c.warmStrength, v -> c.warmStrength = v, this::pct);
+        toggle(x1, top + ROW * r++, "Затемнение краёв", () -> c.vignette, v -> c.vignette = v);
+        slider(x1, top + ROW * r++, "Сила затемнения", 0.0, 1.0, c.vignetteStrength, v -> c.vignetteStrength = v, this::pct);
 
-        // Колонка музыки
         r = 0;
-        toggle(x3, top + ROW * r++, "Музыка в игре", () -> c.music, v -> c.music = v);
-        toggle(x3, top + ROW * r++, "Автостарт", () -> c.musicAutoplay, v -> c.musicAutoplay = v);
-        toggle(x3, top + ROW * r++, "Перемешать", () -> c.musicShuffle, v -> {
+        toggle(x2, top + ROW * r++, "Свой прицел", () -> c.crosshairDot, v -> c.crosshairDot = v);
+        toggle(x2, top + ROW * r++, "Прицел расходится", () -> c.crosshairDynamic, v -> c.crosshairDynamic = v);
+        toggle(x2, top + ROW * r++, "Отметка попадания", () -> c.crosshairHit, v -> c.crosshairHit = v);
+        toggle(x2, top + ROW * r++, "Меню по " + keyName(c.menuKey), () -> c.menuOnShift, v -> c.menuOnShift = v);
+    }
+
+    // ---------- вкладка карты ----------
+
+    private void mapTab() {
+        int x1 = areaX();
+        int x2 = x1 + COL_W + GAP;
+        int top = py + HEADER_H;
+        int r = 0;
+
+        toggle(x1, top + ROW * r++, "Миникарта", () -> c.minimap, v -> c.minimap = v);
+        toggle(x1, top + ROW * r++, "Вращение по взгляду", () -> c.minimapRotate, v -> c.minimapRotate = v);
+        toggle(x1, top + ROW * r++, "Круглая форма", () -> c.minimapRound, v -> c.minimapRound = v);
+        toggle(x1, top + ROW * r++, "Подписи меток", () -> c.minimapWaypointLabels, v -> c.minimapWaypointLabels = v);
+        toggle(x1, top + ROW * r++, "Метка N", () -> c.minimapNorthLock, v -> c.minimapNorthLock = v);
+        toggle(x1, top + ROW * r++, "Координаты под картой", () -> c.minimapCoords, v -> c.minimapCoords = v);
+        button(x1, top + ROW * r++, COL_W, () -> Text.literal("Угол: " + CORNERS[c.minimapCorner]),
+                () -> c.minimapCorner = (c.minimapCorner + 1) % CORNERS.length);
+
+        r = 0;
+        slider(x2, top + ROW * r++, "Размер карты", 64, 256, c.minimapSize,
+                v -> c.minimapSize = (int) (Math.round(v / 16.0) * 16), v -> String.valueOf((int) (Math.round(v / 16.0) * 16)));
+        slider(x2, top + ROW * r++, "Масштаб карты", 0.5, 2.0, c.minimapScale,
+                v -> c.minimapScale = Math.round(v * 10) / 10.0, v -> String.format("%.1f", v));
+        slider(x2, top + ROW * r++, "Шаг [ и ]", 4, 64, c.minimapZoomStep,
+                v -> c.minimapZoomStep = Math.round(v), v -> String.valueOf(Math.round(v)));
+        toggle(x2, top + ROW * r++, "Сетка чанков", () -> c.minimapChunkGrid, v -> c.minimapChunkGrid = v);
+        toggle(x2, top + ROW * r++, "Метки игроков EMBER", () -> c.presenceEnabled, v -> c.presenceEnabled = v);
+        addDrawableChild(ButtonWidget.builder(Text.literal("Адрес сервиса меток — в лаунчере"), b -> {})
+                .dimensions(x2, top + ROW * r++, COL_W, BTN_H).build()).active = false;
+    }
+
+    // ---------- вкладка музыки ----------
+
+    private void musicTab() {
+        int x1 = areaX();
+        int x2 = x1 + COL_W + GAP;
+        int top = py + HEADER_H;
+        int r = 0;
+
+        toggle(x1, top + ROW * r++, "Музыка в игре", () -> c.music, v -> c.music = v);
+        toggle(x1, top + ROW * r++, "Автостарт", () -> c.musicAutoplay, v -> c.musicAutoplay = v);
+        toggle(x1, top + ROW * r++, "Перемешать", () -> c.musicShuffle, v -> {
             c.musicShuffle = v;
             MusicPlayer.setShuffle(v);
         });
-        button(x3, top + ROW * r++, COL_W, () -> Text.literal("Повтор: " + repeatName()), () -> {
+        button(x1, top + ROW * r++, COL_W, () -> Text.literal("Повтор: " + repeatName()), () -> {
             int idx = 0;
             for (int i = 0; i < REPEAT_IDS.length; i++) if (REPEAT_IDS[i].equals(c.musicRepeat)) idx = i;
             c.musicRepeat = REPEAT_IDS[(idx + 1) % REPEAT_IDS.length];
             MusicPlayer.setRepeat(c.musicRepeat);
         });
-        slider(x3, top + ROW * r++, "Громкость", 0.0, 1.0, c.musicVolume, v -> {
+        slider(x1, top + ROW * r++, "Громкость", 0.0, 1.0, c.musicVolume, v -> {
             c.musicVolume = v;
             MusicPlayer.setVolume(v);
         }, this::pct);
-        int bw = (COL_W - 8) / 3;
-        button(x3, top + ROW * r, bw, () -> Text.literal("« Пред."), MusicPlayer::prev);
-        button(x3 + bw + 4, top + ROW * r, bw, () -> Text.literal("Пуск/Пауза"), MusicPlayer::togglePause);
-        button(x3 + (bw + 4) * 2, top + ROW * r, bw, () -> Text.literal("След. »"), MusicPlayer::next);
-        r++;
-        button(x3, top + ROW * r++, COL_W, () -> Text.literal("Пересканировать папку"),
-                () -> MusicPlayer.rescan(c.musicFolder));
 
-        // Подвал
+        // Управление плеером — одна строка из трёх кнопок
+        r = 0;
+        int bw = (COL_W - 8) / 3;
+        button(x2, top + ROW * r, bw, () -> Text.literal("« Пред."), MusicPlayer::prev);
+        button(x2 + bw + 4, top + ROW * r, bw, () -> Text.literal("Пуск/Пауза"), MusicPlayer::togglePause);
+        button(x2 + (bw + 4) * 2, top + ROW * r, bw, () -> Text.literal("След. »"), MusicPlayer::next);
+        r++;
+        button(x2, top + ROW * r++, COL_W, () -> Text.literal("Пересканировать папку"),
+                () -> MusicPlayer.rescan(c.musicFolder));
+    }
+
+    // ---------- шапка и подвал ----------
+
+    private void footer() {
         addDrawableChild(ButtonWidget.builder(Text.literal("Готово"), b -> close())
                 .dimensions(px + pw / 2 - 80, py + ph - 30, 160, BTN_H).build());
+    }
+
+    private int areaX() {
+        return px + 16 + TAB_W + GAP - 8;
     }
 
     // ---------- виджеты ----------
@@ -140,6 +275,14 @@ public class OrangeScreen extends Screen {
     private static Text onOff(String label, boolean on) {
         return Text.literal(label + ": ").append(
                 Text.literal(on ? "вкл" : "выкл").formatted(on ? Formatting.GOLD : Formatting.GRAY));
+    }
+
+    private static String onOffShort(boolean on) {
+        return on ? "вкл" : "выкл";
+    }
+
+    private static String hex(int argb) {
+        return String.format("#%06X", argb & 0xFFFFFF);
     }
 
     private String repeatName() {
@@ -200,36 +343,53 @@ public class OrangeScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fill(0, 0, width, height, 0x88000000);
-        ctx.fill(px, py, px + pw, py + ph, PANEL_BG);
-        ctx.fill(px, py, px + pw, py + 2, ACCENT);
-        ctx.drawCenteredTextWithShadow(textRenderer, "ORANGE VISUALS", width / 2, py + 9, ACCENT);
-        ctx.drawCenteredTextWithShadow(textRenderer, "Меню " + keyName(c.menuKey) + ": короткое нажатие открывает, Esc закрывает · карта: M — вкл/выкл, N — полная карта, B — метка", width / 2, py + 21, MUTED);
-
-        int x1 = px + 20;
-        int x2 = x1 + COL_W + GAP;
-        int x3 = x2 + COL_W + GAP;
-        ctx.drawTextWithShadow(textRenderer, "HUD", x1, py + 32, ACCENT);
-        ctx.drawTextWithShadow(textRenderer, "ВИЗУАЛ", x2, py + 32, ACCENT);
-        ctx.drawTextWithShadow(textRenderer, "МУЗЫКА", x3, py + 32, ACCENT);
-
-        // Информация о плеере внизу третьей колонки
-        int infoY = py + 44 + ROW * 6;
-        String now = MusicPlayer.currentName();
-        String state = MusicPlayer.trackCount() == 0 ? "Треков нет" :
-                (MusicPlayer.isPlaying() ? (MusicPlayer.isPaused() ? "Пауза" : "Играет") : "Остановлено");
-        ctx.drawTextWithShadow(textRenderer, trim(state + " · треков " + MusicPlayer.trackCount()), x3, infoY + 4, TEXT);
-        ctx.drawTextWithShadow(textRenderer, trim(now == null ? "—" : now), x3, infoY + 16, MUTED);
-        String folder = c.musicFolder == null || c.musicFolder.isBlank() ? "папка не выбрана в лаунчере" : c.musicFolder;
-        ctx.drawTextWithShadow(textRenderer, trim(folder), x3, infoY + 28, MUTED);
-        String err = MusicPlayer.lastError();
-        if (!err.isEmpty()) ctx.drawTextWithShadow(textRenderer, trim("Ошибка: " + err), x3, infoY + 40, 0xFFFF8080);
+        GameDraw<DrawContext> d = GameDrawModernCompat.INSTANCE;
+        theme = Theme.of(c);
+        d.fill(ctx, 0, 0, width, height, 0x99000000);
+        d.fill(ctx, px, py, px + pw, py + ph, theme.panel(0.96));
+        d.fill(ctx, px, py, px + pw, py + 2, theme.accent);
+        d.fill(ctx, px + 16 + TAB_W + GAP - 8, py + HEADER_H - 8,
+                px + pw - 24, py + HEADER_H - 7, theme.accentSoft & 0x44FFFFFF);
+        d.text(ctx, "ORANGE VISUALS", px + 16, py + 10, theme.accent);
+        d.text(ctx, "Меню " + keyName(c.menuKey) + " — короткое нажатие · Esc — закрыть", px + 16, py + 24, theme.muted);
+        d.text(ctx, TABS[tab], areaX(), py + 36, theme.text);
 
         super.render(ctx, mouseX, mouseY, delta);
+
+        // Строка состояния выбранной вкладки: то, что нельзя показать ползунком
+        int y = py + ph - FOOTER_H - 8;
+        String status = switch (tab) {
+            case 1 -> "FOV " + Math.round(c.fov) + " · зум x" + String.format("%.2f", c.zoomFactor)
+                    + (c.crosshairDot ? " · свой прицел" : "");
+            case 2 -> "карта " + Minimap.displaySize(c) + "px · меток " + waypointCount();
+            case 3 -> musicStatus();
+            default -> "строк HUD: " + hudCount();
+        };
+        d.text(ctx, d.trim(status, pw - 210), px + 16, y, theme.muted);
     }
 
-    private String trim(String s) {
-        return textRenderer.trimToWidth(s, COL_W);
+    private String musicStatus() {
+        String now = MusicPlayer.currentName();
+        String state = MusicPlayer.trackCount() == 0 ? "треков нет"
+                : (MusicPlayer.isPlaying() ? (MusicPlayer.isPaused() ? "пауза" : "играет") : "остановлено");
+        return "треков " + MusicPlayer.trackCount() + " · " + state + (now == null ? "" : " · " + now);
+    }
+
+    private long waypointCount() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return mc.world == null ? 0 : Waypoints.countIn(Waypoints.dimOf(mc.world));
+    }
+
+    /** Строки HUD пересчитываются не каждый кадр, а раз в полсекунды. */
+    private int hudCount() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return 0;
+        long now = System.currentTimeMillis();
+        if (now - hudCountAt > 500) {
+            hudCountAt = now;
+            hudLines = HudItems.collect(mc, c).size();
+        }
+        return hudLines;
     }
 
     @Override

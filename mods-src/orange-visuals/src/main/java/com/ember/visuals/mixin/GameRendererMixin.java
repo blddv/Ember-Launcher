@@ -16,7 +16,7 @@ public abstract class GameRendererMixin {
      * Меняет FOV: свой FOV из меню (пропорционально настройке Minecraft, эффекты бега и зелий сохраняются)
      * и плавный зум на клавишу зума.
      */
-    @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getFov", at = @At("RETURN"), cancellable = true, require = 0)
     private void orangevisuals$fov(Camera camera, float tickDelta, boolean changingFov,
                                    CallbackInfoReturnable<Double> cir) {
         Config cfg = OrangeVisualsClient.CONFIG;

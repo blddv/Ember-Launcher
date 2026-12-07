@@ -39,15 +39,15 @@ EMB.state = {
   keyCapture: null,
 };
 
+// Навигация лаунчера: один ряд вкладок в верхней панели.
+// short — подпись для верхней панели, label — полная (для подсказок и меню).
 EMB.NAV = [
   { group: 'Игра', items: [
     { id: 'home', label: 'Главная', icon: 'home' },
     { id: 'instances', label: 'Сборки', icon: 'layers' },
-    { id: 'rust', label: 'Minecraft Rust', icon: 'bolt' },
+    { id: 'mods', label: 'Моды и сборки', short: 'Моды', icon: 'puzzle' },
+    { id: 'rust', label: 'Minecraft на Rust', short: 'Rust', icon: 'bolt' },
     { id: 'screens', label: 'Скриншоты', icon: 'image' },
-  ] },
-  { group: 'Контент', items: [
-    { id: 'mods', label: 'Моды и сборки', icon: 'puzzle' },
   ] },
   { group: 'Система', items: [
     { id: 'account', label: 'Аккаунт', icon: 'user' },

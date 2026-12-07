@@ -4,6 +4,8 @@ on:
     paths:
       - 'mods-src/orange-visuals/**'
       - 'scripts/build-mod.js'
+      - 'scripts/check-mod.js'
+      - 'src/mod-builds.js'
       - '.github/workflows/mod.yml'
   workflow_dispatch:
 permissions:
@@ -11,7 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Две версии Minecraft в матрице сборки: каждый jar компилируется отдельно.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,11 +23,12 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
+          # Java 21 нужна для 1.21.1, Java 17-классы для 1.20.1 собираются той же JDK.
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-      - name: Build Orange Visuals
+      - name: Build Orange Visuals for every supported Minecraft version
         shell: bash
         run: |
           set -o pipefail
@@ -36,8 +40,10 @@ jobs:
           if [ -f mod-build.log ]; then
             echo "::error::$(tail -c 5000 mod-build.log | tr '\n' ' ')"
           fi
+      - name: Verify every jar matches the sources
+        run: node scripts/check-mod.js
       - uses: actions/upload-artifact@v4
         with:
-          name: orange-visuals-fabric-1.21.1
-          path: mods/orange-visuals-fabric-1.21.1.jar
+          name: orange-visuals-jars
+          path: mods/orange-visuals-fabric-*.jar
           if-no-files-found: error

@@ -558,6 +558,7 @@ document.addEventListener('input', e => {
   const id = e.target.id;
   if (id === 'ram') EMB.$('#ram-val').textContent = (e.target.value / 1024).toFixed(1) + ' ' + t('ГБ');
   if (id === 'ov-zoom-factor') EMB.$('#ov-zoom-val').textContent = e.target.value + '%';
+  if (id === 'ov-bg') EMB.$('#ov-bg-val').textContent = e.target.value + '%';
   if (id === 'search-q') { EMB.state.search.query = e.target.value; EMB.events.debounceSearch(); }
   if (id === 'inst-q') {
     EMB.state.instQuery = e.target.value;

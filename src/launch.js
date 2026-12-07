@@ -84,7 +84,7 @@ async function launchFlow(instanceId) {
         instances.update(instanceId, { loaderVersion: proc.rustEngine.tag });
       }
       if (s.closeOnLaunch && ctx.win) setTimeout(() => ctx.win && ctx.win.minimize(), 1500);
-      return { ok: true, showLog: !!s.showLogOnLaunch };
+      return { ok: true };
     }
 
     account = await auth.ensureAccount(account);
@@ -124,7 +124,7 @@ async function launchFlow(instanceId) {
 
     // Сворачиваем, а не закрываем: закрытие окна завершает приложение вместе с игрой
     if (s.closeOnLaunch && ctx.win) setTimeout(() => ctx.win && ctx.win.minimize(), 1500);
-    return { ok: true, showLog: !!s.showLogOnLaunch };
+    return { ok: true };
   } catch (e) {
     ctx.running = null;
     // Любая ошибка (в т.ч. сырая сокетная AggregateError) показывается понятным текстом

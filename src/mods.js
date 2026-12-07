@@ -7,16 +7,16 @@ const store = require('./store');
 const instances = require('./instances');
 const providers = require('./providers');
 const managed = require('./managed');
+const modBuilds = require('./mod-builds');
 
 const MOD_JAR = 'orange-visuals.jar';          // имя в папке mods сборки
 const DISABLED = '.disabled';
 const CONFIG_FILE = 'orangevisuals.json';
 
 // Сборки мода: ключ «загрузчик:версия» -> файл в ресурсах лаунчера.
-// Для каждой версии и загрузчика собирается отдельный jar.
-const BUILDS = {
-  'fabric:1.21.1': 'orange-visuals-fabric-1.21.1.jar',
-};
+// Матрица берётся из mods-src/orange-visuals/versions/targets.json (одинаково со сборкой).
+const BUILDS = modBuilds.builds();
+const MOD_TARGETS = modBuilds.targets();
 const SUPPORTED_VERSIONS = [...new Set(Object.keys(BUILDS).map(k => k.split(':')[1]))];
 const FABRIC_API_RE = /^fabric-api.*\.jar$/i;
 
@@ -30,13 +30,17 @@ function bundledJar(name) {
 }
 
 // Отображаем фактическую версию JAR, а не только версию исходников.
+// Берём первый доступный jar: версии собираются из одних исходников.
 function bundledVersion() {
-  try {
-    const file = bundledJar(BUILDS['fabric:1.21.1']);
-    if (!file) return null;
-    const version = JSON.parse(new AdmZip(file).readAsText('fabric.mod.json')).version;
-    return typeof version === 'string' ? version : null;
-  } catch (_) { return null; }
+  for (const name of Object.values(BUILDS)) {
+    const file = bundledJar(name);
+    if (!file) continue;
+    try {
+      const version = JSON.parse(new AdmZip(file).readAsText('fabric.mod.json')).version;
+      if (typeof version === 'string') return version;
+    } catch (_) { /* битый jar — пробуем следующий */ }
+  }
+  return null;
 }
 
 function sha1(file) {
@@ -44,17 +48,16 @@ function sha1(file) {
 }
 
 function supportState(inst) {
-  const key = `${inst.loader}:${inst.version}`;
-  if (!BUILDS[key]) {
-    if (inst.loader !== 'fabric') return { ok: false, reason: `для ${inst.loader} мод ещё не собран` };
-    return { ok: false, reason: `мод для Minecraft ${inst.version} ещё не собран` };
-  }
-  return { ok: true, build: BUILDS[key] };
+  return modBuilds.supportFor(inst.loader, inst.version);
 }
 
-// Значения по умолчанию для config/orangevisuals.json, если файла ещё нет.
+const CONFIG_SCHEMA = 2;
+
+// Значения по умолчанию для config/orangevisuals.json.
+// schema=2 (Orange Visuals 1.8.0) — файл с темами и новыми элементами HUD.
 function initialConfig(cfg) {
   return {
+    schema: CONFIG_SCHEMA,
     hudFps: cfg.hudFps, hudCoords: cfg.hudCoords, hudDirection: cfg.hudDirection, hudClock: cfg.hudClock,
     hudMemory: cfg.hudMemory, hudCps: cfg.hudCps, hudNowPlaying: cfg.hudNowPlaying, hudToasts: cfg.hudToasts,
     hudScale: cfg.hudScale, hudCorner: cfg.hudCorner, crosshairDot: cfg.crosshairDot, menuOnShift: cfg.menuOnShift,
@@ -62,10 +65,24 @@ function initialConfig(cfg) {
     vignette: cfg.vignette, vignetteStrength: cfg.vignetteStrength,
     music: cfg.music, musicAutoplay: cfg.musicAutoplay, musicShuffle: cfg.musicShuffle, musicRepeat: cfg.musicRepeat,
     musicVolume: cfg.musicVolume,
-    menuKey: cfg.menuKey, zoomKey: cfg.zoomKey,
+    menuKey: cfg.menuKey, zoomKey: cfg.zoomKey, mapKey: cfg.mapKey, waypointKey: cfg.waypointKey,
     customFov: cfg.customFov, fov: cfg.fov,
     hudPing: cfg.hudPing, hudPotions: cfg.hudPotions, watermark: cfg.watermark,
+    // 1.8.0: оформление, новые элементы HUD, карта и прицел
+    theme: cfg.theme, hudLayout: cfg.hudLayout, hudColor: cfg.hudColor, hudColorCustom: cfg.hudColorCustom,
+    hudBackground: cfg.hudBackground, hudTime: cfg.hudTime, hudSpeed: cfg.hudSpeed, hudBiome: cfg.hudBiome,
+    hudTarget: cfg.hudTarget, hudArmor: cfg.hudArmor, hudSession: cfg.hudSession,
+    crosshairDynamic: cfg.crosshairDynamic, crosshairHit: cfg.crosshairHit,
+    minimapWaypointLabels: cfg.minimapWaypointLabels, minimapNorthLock: cfg.minimapNorthLock,
+    minimapCoords: cfg.minimapCoords, minimapChunkGrid: cfg.minimapChunkGrid, minimapZoomStep: cfg.minimapZoomStep,
   };
+}
+
+// Новая версия мода получила поля, которых нет в конфиге сборки: дописываем их.
+// Иначе в игре тема и новые элементы HUD остались бы значениями по умолчанию.
+function upgradeConfig(current) {
+  if (!current || current.schema >= CONFIG_SCHEMA) return current;
+  return { ...initialConfig(store.get('orangeVisuals')), ...current, schema: CONFIG_SCHEMA };
 }
 
 // Синхронизирует Orange Visuals с настройками сборки.
@@ -108,9 +125,10 @@ async function syncOrangeVisuals(inst, report = () => {}) {
   let current = null;
   try { current = JSON.parse(await fsp.readFile(cfgFile, 'utf8')); } catch (_) { /* файла нет */ }
   // Клавиши задаются в лаунчере и применяются при каждом запуске; папку музыки тоже обновляем всегда
-  const keys = { menuKey: cfg.menuKey, zoomKey: cfg.zoomKey, musicFolder: cfg.musicFolder || '',
+  const keys = { menuKey: cfg.menuKey, zoomKey: cfg.zoomKey, mapKey: cfg.mapKey, waypointKey: cfg.waypointKey,
+    musicFolder: cfg.musicFolder || '', theme: cfg.theme,
     presenceEnabled: cfg.presenceEnabled === true, presenceUrl: cfg.presenceUrl || '' };
-  const next = current ? { ...current, ...keys } : { ...initialConfig(cfg), ...keys };
+  const next = current ? { ...upgradeConfig(current), ...keys } : { ...initialConfig(cfg), ...keys };
   await fsp.writeFile(cfgFile, JSON.stringify(next, null, 2));
 
   // Fabric API — обязательная зависимость мода на Fabric
@@ -176,6 +194,7 @@ function deleteMod(inst, file) {
 }
 
 module.exports = {
-  syncOrangeVisuals, supportState, bundledVersion, SUPPORTED_VERSIONS, MOD_JAR, BUILDS,
+  syncOrangeVisuals, supportState, bundledVersion, SUPPORTED_VERSIONS, MOD_JAR, BUILDS, MOD_TARGETS,
+  CONFIG_SCHEMA, initialConfig, upgradeConfig,
   listMods, setModEnabled, deleteMod,
 };

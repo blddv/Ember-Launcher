@@ -24,6 +24,7 @@ import java.util.ArrayDeque;
  */
 public final class TerrainMap {
     private final Identifier id;
+    private final GameDraw<DrawContext> draw = GameDrawModernCompat.INSTANCE;
     private NativeImageBackedTexture texture;
     private int size;
     private World world;
@@ -157,7 +158,7 @@ public final class TerrainMap {
                 int dz0 = (int) Math.round(y0 + sz[0] * ppb);
                 int dz1 = (int) Math.round(y0 + (sz[0] + sz[2]) * ppb);
                 if (dx1 <= dx0 || dz1 <= dz0) continue;
-                ctx.drawTexture(id, dx0, dz0, dx1 - dx0, dz1 - dz0, sx[1], sz[1], sx[2], sz[2], size, size);
+                draw.texture(ctx, id, dx0, dz0, dx1 - dx0, dz1 - dz0, sx[1], sz[1], sx[2], sz[2], size, size);
             }
         }
     }
