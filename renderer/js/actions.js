@@ -116,8 +116,18 @@ EMB.actions.saveSettings = async function saveSettings() {
       minimapChunkGrid: EMB.$('#ov-chunk-grid').checked,
       mapKey: +EMB.$('#ov-mapkey').dataset.code,
       waypointKey: +EMB.$('#ov-waypointkey').dataset.code,
+      siteUrl: (EMB.$('#ov-site-url') || {}).value ? EMB.$('#ov-site-url').value.trim() : (EMB.state.settings.orangeVisuals || {}).siteUrl,
     },
   };
+  // Сайт открывается из игры, поэтому разрешаем только https-адрес.
+  if (patch.orangeVisuals.siteUrl) {
+    try {
+      const site = new URL(patch.orangeVisuals.siteUrl);
+      if (site.protocol !== 'https:' || site.username || site.password) throw new Error();
+    } catch (_) {
+      return EMB.toast(t('Укажите HTTPS-адрес сайта, например https://ember-launcher.vercel.app'), 'err');
+    }
+  }
   if (patch.orangeVisuals.presenceEnabled) {
     try {
       const url = new URL(patch.orangeVisuals.presenceUrl);

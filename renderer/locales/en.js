@@ -6,6 +6,9 @@
   else (root.EMB_LOCALES = root.EMB_LOCALES || {}).en = dict;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   return {
+  "Сайт EMBER (кнопка в игре)": "EMBER site (in-game button)",
+  "Кнопка «Сайт» в меню мода и метка у ника ведут сюда. Только https.": "The in-game “Site” button and the name tag both open this address. HTTPS only.",
+  "Укажите HTTPS-адрес сайта, например https://ember-launcher.vercel.app": "Enter an HTTPS site address, e.g. https://ember-launcher.vercel.app",
   "Только Java Edition: отдельные Rust-движки скрыты, пока они не готовы.": "Java Edition only: the separate Rust engines are hidden until they are ready.",
   " · {n} аккаунтов": " · {n} accounts",
   " Фильтр по версии выключён, проверяйте совместимость.": " Filter by version is off, check compatibility yourself.",

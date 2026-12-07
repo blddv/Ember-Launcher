@@ -127,7 +127,8 @@ async function syncOrangeVisuals(inst, report = () => {}) {
   // Клавиши задаются в лаунчере и применяются при каждом запуске; папку музыки тоже обновляем всегда
   const keys = { menuKey: cfg.menuKey, zoomKey: cfg.zoomKey, mapKey: cfg.mapKey, waypointKey: cfg.waypointKey,
     musicFolder: cfg.musicFolder || '', theme: cfg.theme,
-    presenceEnabled: cfg.presenceEnabled === true, presenceUrl: cfg.presenceUrl || '' };
+    presenceEnabled: cfg.presenceEnabled === true, presenceUrl: cfg.presenceUrl || '',
+    siteUrl: cfg.siteUrl || '' };
   const next = current ? { ...upgradeConfig(current), ...keys } : { ...initialConfig(cfg), ...keys };
   await fsp.writeFile(cfgFile, JSON.stringify(next, null, 2));
 

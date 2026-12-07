@@ -27,7 +27,11 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 
-/** Добровольный обмен присутствием. Это НЕ проверка личности игрока. */
+/**
+ * Добровольный обмен присутствием: метка «у этого игрока тоже EMBER».
+ * Это НЕ проверка личности и не деанонимизация — передаются только UUID,
+ * хеш адреса сервера и случайный идентификатор сессии.
+ */
 public final class Presence {
     private static final long INTERVAL_MS = 20_000;
     private static final int MAX_REPLY = 16_384;
@@ -49,6 +53,31 @@ public final class Presence {
     private Presence() {}
 
     public static boolean isPeer(UUID id) { return peers.contains(id); }
+
+    /** Сколько игроков рядом тоже с EMBER (для строки статуса в меню). */
+    public static int peerCount() { return peers.size(); }
+
+    /** Метка у ника: «[EMBER]» — значит у игрока включён тот же обмен, больше ничего. */
+    public static String label() { return "[EMBER] "; }
+
+    /** Короткий адрес сайта для подсказки в интерфейсе. */
+    public static String siteLabel(String url) {
+        try {
+            URI u = URI.create(url == null ? "" : url.trim());
+            String host = u.getHost();
+            return host == null ? "" : host;
+        } catch (Exception ignored) { return ""; }
+    }
+
+    /** Открывает сайт EMBER в системном браузере. Только https, чтобы не запустить чужую команду. */
+    public static boolean openSite(String url) {
+        try {
+            URI u = URI.create(url == null ? "" : url.trim());
+            if (!"https".equalsIgnoreCase(u.getScheme()) || u.getHost() == null) return false;
+            net.minecraft.util.Util.getOperatingSystem().open(u);
+            return true;
+        } catch (Exception ignored) { return false; }
+    }
 
     // Вызывается на игровом потоке; сеть и разбор ответа выполняются асинхронно.
     public static void tick(MinecraftClient client, Config cfg) {

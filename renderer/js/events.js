@@ -403,6 +403,17 @@ EMB.onClick = async function onClick(e) {
       case 'go-account': return EMB.setView('account');
       case 'open-ely-reg': return window.ember.openUrl('https://ely.by/register');
       case 'open-tg': return window.ember.openUrl('https://t.me/EmberLauncher');
+      // Сайт EMBER: тот же адрес, что уходит моду в конфиг (кнопка «Сайт» в игре).
+      case 'ov-open-site': {
+        const site = (EMB.$('#ov-site-url') || {}).value || ((EMB.state.settings.orangeVisuals || {}).siteUrl);
+        try {
+          const url = new URL(site);
+          if (url.protocol !== 'https:') throw new Error();
+          return window.ember.openUrl(url.toString());
+        } catch (_) {
+          return EMB.toast(t('Укажите HTTPS-адрес сайта, например https://ember-launcher.vercel.app'), 'err');
+        }
+      }
       case 'open-ds': return window.ember.openUrl('https://discord.gg/Wpr5kBxUM');
 
       case 'ely-login': {

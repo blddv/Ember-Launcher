@@ -37,12 +37,15 @@ test('presence defaults to off and updates the mod config without overwriting in
   fs.mkdirSync(path.join(gameDir, 'config'), { recursive: true });
   const file = path.join(gameDir, 'config', 'orangevisuals.json');
   fs.writeFileSync(file, JSON.stringify({ minimapSize: 192, presenceEnabled: false }));
-  store.patch({ orangeVisuals: { presenceEnabled: true, presenceUrl: 'https://example.org/v1/presence' } });
+  store.patch({ orangeVisuals: { presenceEnabled: true, presenceUrl: 'https://example.org/v1/presence',
+    siteUrl: 'https://ember-launcher.vercel.app' } });
   assert.equal((await mods.syncOrangeVisuals(inst)).active, true);
   const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
   assert.equal(saved.minimapSize, 192);
   assert.equal(saved.presenceEnabled, true);
   assert.equal(saved.presenceUrl, 'https://example.org/v1/presence');
+  // Сайт EMBER уходит в конфиг мода: по нему открывается кнопка «Сайт» в игре.
+  assert.equal(saved.siteUrl, 'https://ember-launcher.vercel.app');
   store.patch({ orangeVisuals: { presenceEnabled: false } });
   await mods.syncOrangeVisuals(inst);
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).presenceEnabled, false);

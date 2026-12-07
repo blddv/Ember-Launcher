@@ -203,6 +203,20 @@ public class OrangeScreen extends Screen {
                 v -> c.minimapZoomStep = (int) Math.round(v), v -> String.valueOf((int) Math.round(v)));
         toggle(x2, top + ROW * r++, "Сетка чанков", () -> c.minimapChunkGrid, v -> c.minimapChunkGrid = v);
         toggle(x2, top + ROW * r++, "Метки игроков EMBER", () -> c.presenceEnabled, v -> c.presenceEnabled = v);
+        // Отметка «есть EMBER» — это только значок у ника, а не подтверждение личности.
+        String peers = Presence.peerCount() == 0
+                ? "Рядом никого с EMBER"
+                : "С EMBER рядом: " + Presence.peerCount();
+        addDrawableChild(ButtonWidget.builder(Text.literal(peers), b -> {})
+                .dimensions(x2, top + ROW * r++, COL_W, BTN_H).build()).active = false;
+        String site = Presence.siteLabel(c.siteUrl);
+        addDrawableChild(ButtonWidget.builder(Text.literal(site.isEmpty() ? "Сайт EMBER" : "Сайт: " + site), b -> {
+            if (!Presence.openSite(c.siteUrl)) {
+                if (MinecraftClient.getInstance().player != null) {
+                    MinecraftClient.getInstance().player.sendMessage(Text.literal("Не удалось открыть сайт EMBER"), false);
+                }
+            }
+        }).dimensions(x2, top + ROW * r++, COL_W, BTN_H).build()).active = !site.isEmpty();
         addDrawableChild(ButtonWidget.builder(Text.literal("Адрес сервиса меток — в лаунчере"), b -> {})
                 .dimensions(x2, top + ROW * r++, COL_W, BTN_H).build()).active = false;
     }

@@ -38,8 +38,9 @@ const DEFAULTS = {
   // и папка музыки; дальше визуалы меняются в игре в меню мода (R SHIFT по умолчанию).
   orangeVisuals: {
     enabled: true,
-    presenceEnabled: false, // добровольное распознавание игроков через внешний сервис
+    presenceEnabled: false, // добровольный значок «игрок тоже с EMBER» через внешний сервис
     presenceUrl: '',        // HTTPS-адрес /v1/presence, задаётся пользователем
+    siteUrl: 'https://ember-launcher.vercel.app', // куда ведёт кнопка «сайт» в игре и в лаунчере
     menuKey: 344,           // GLFW-код клавиши меню: 344 — R SHIFT
     zoomKey: 67,            // GLFW-код клавиши зума: 67 — C
     customFov: false,

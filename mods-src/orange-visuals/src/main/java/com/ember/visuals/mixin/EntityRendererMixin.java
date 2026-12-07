@@ -19,8 +19,9 @@ public abstract class EntityRendererMixin {
     private Text orangevisuals$presenceLabel(Text value, Entity entity, Text original,
                                              MatrixStack matrices, VertexConsumerProvider consumers,
                                              int light, float tickDelta) {
+        // Метка только у игроков, которые сами включили обмен присутствием.
         if (entity instanceof PlayerEntity && Presence.isPeer(entity.getUuid())) {
-            return Text.literal("[EMBER] ").formatted(Formatting.GOLD).append(value);
+            return Text.literal(Presence.label()).formatted(Formatting.GOLD).append(value);
         }
         return value;
     }
