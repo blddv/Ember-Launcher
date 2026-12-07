@@ -67,7 +67,7 @@ public final class MapSettingsScreen extends Screen {
         toggle(x, top + ROW * r++, "Координаты под картой", () -> c.minimapCoords, v -> c.minimapCoords = v);
         toggle(x, top + ROW * r++, "Сетка чанков на полной карте", () -> c.minimapChunkGrid, v -> c.minimapChunkGrid = v);
         slider(x, top + ROW * r++, "Шаг изменения размера", 4, 64, c.minimapZoomStep,
-                v -> c.minimapZoomStep = Math.round(v), v -> String.valueOf(Math.round(v)));
+                v -> c.minimapZoomStep = (int) Math.round(v), v -> String.valueOf((int) Math.round(v)));
         } else {
             toggle(x, top + ROW * r++, "Миникарта", () -> c.minimap, v -> c.minimap = v);
         }

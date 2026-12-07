@@ -48,6 +48,8 @@ function targetProps(t) {
     fabric_version: props.fabric_version || base.fabric_version,
     release: props.release || base.release || '21',
     legacy: props.legacy || 'false',
+    // Loom выбирается по версии: 1.11 держит Gradle 8.x, для 1.21.6+ нужен 1.14.
+    loom_version: props.loom_version || base.loom_version || '1.11',
   };
 }
 

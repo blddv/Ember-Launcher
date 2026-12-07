@@ -3,6 +3,9 @@ package com.ember.visuals;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.ScreenRect;
+import net.minecraft.client.gui.render.state.GuiTextRenderState;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
@@ -31,19 +34,27 @@ public final class GameDrawModernCompat implements GameDraw<DrawContext> {
 
     @Override
     public void text(DrawContext ctx, String value, int x, int y, int argb) {
-        ctx.drawTextWithShadow(tr(), value, x, y, argb);
+        // Стек 1.21.6+: текст идёт через GuiTextRenderState (кэш отрисовки GUI),
+        // старый drawTextWithShadow там удалён.
+        ctx.state.addText(new GuiTextRenderState(tr(), Text.literal(value), tr().getTextHandler()
+                .trimToWidth(value, Integer.MAX_VALUE).isEmpty() ? x : x, x, y, argb, Integer.MIN_VALUE, ctx.getMatrices()
+                .peek().getPositionMatrix(), new ScreenRect(x, y, tr().getWidth(value), tr().fontHeight), null, false));
     }
 
     @Override
     public void textCentered(DrawContext ctx, String value, int centerX, int y, int argb) {
-        ctx.drawCenteredTextWithShadow(tr(), value, centerX, y, argb);
+        text(ctx, value, centerX - tr().getWidth(value) / 2, y, argb);
     }
 
     @Override
     public void texture(DrawContext ctx, Object texture, int x, int y, int dw, int dh,
                         int u, int v, int uvW, int uvH, int texW, int texH) {
         if (!(texture instanceof Identifier id)) return;
-        ctx.drawTexture(id, x, y, dw, dh, u, v, uvW, uvH, texW, texH);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale((float) dw / uvW, (float) dh / uvH, 1f);
+        ctx.drawTexture(id, 0, 0, u, v, uvW, uvH, texW, texH);
+        ctx.getMatrices().pop();
     }
 
     @Override

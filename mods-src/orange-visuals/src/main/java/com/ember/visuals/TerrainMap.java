@@ -170,7 +170,7 @@ public final class TerrainMap {
         fresh.setFilter(false, false);   // точные пиксели, без размытия
         NativeImage img = fresh.getImage();
         if (img != null) {
-            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColor(x, y, 0);
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setPixelABGR(x, y, 0);
         }
         NativeImageBackedTexture old = texture;
         texture = fresh;
@@ -204,14 +204,15 @@ public final class TerrainMap {
         int px = Math.floorMod(x, s);
         int pz = Math.floorMod(z, s);
         int c = sample(w, x, z);
-        if (img.getColor(px, pz) != c) {
-            img.setColor(px, pz, c);
+        if (img.getPixelABGR(px, pz) != c) {
+            img.setPixelABGR(px, pz, c);
             dirty = true;
         }
     }
 
     /**
-     * Цвет колонки в формате, который принимает NativeImage.setColor (тот же, что отдаёт MapColor).
+     * Цвет колонки в формате, который принимает NativeImage.setPixelABGR (тот же, что отдаёт MapColor):
+     * в 1.21.4+ методы setColor/getColor стали приватными и переименованы, ABGR-варианты публичные.
      * Каналы не переставляются. 0 — нет загруженного чанка, пиксель остаётся прозрачным.
      */
     static int sample(World w, int x, int z) {

@@ -1,8 +1,14 @@
+// Версия Loom приходит из -Ploom_version (её подставляет scripts/build-mod.js
+// из versions/<id>.properties): старая для 1.20.x/1.21.0–1.21.5, новая для 1.21.6+.
+def loomVersion = gradle.startParameter.projectProperties.get('loom_version') ?: '1.11'
 pluginManagement {
     repositories {
         maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
         mavenCentral()
         gradlePluginPortal()
+    }
+    plugins {
+        id 'fabric-loom' version loomVersion
     }
 }
 rootProject.name = 'orange-visuals'

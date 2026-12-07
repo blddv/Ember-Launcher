@@ -200,7 +200,7 @@ public class OrangeScreen extends Screen {
         slider(x2, top + ROW * r++, "Масштаб карты", 0.5, 2.0, c.minimapScale,
                 v -> c.minimapScale = Math.round(v * 10) / 10.0, v -> String.format("%.1f", v));
         slider(x2, top + ROW * r++, "Шаг [ и ]", 4, 64, c.minimapZoomStep,
-                v -> c.minimapZoomStep = Math.round(v), v -> String.valueOf(Math.round(v)));
+                v -> c.minimapZoomStep = (int) Math.round(v), v -> String.valueOf((int) Math.round(v)));
         toggle(x2, top + ROW * r++, "Сетка чанков", () -> c.minimapChunkGrid, v -> c.minimapChunkGrid = v);
         toggle(x2, top + ROW * r++, "Метки игроков EMBER", () -> c.presenceEnabled, v -> c.presenceEnabled = v);
         addDrawableChild(ButtonWidget.builder(Text.literal("Адрес сервиса меток — в лаунчере"), b -> {})

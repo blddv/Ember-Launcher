@@ -237,6 +237,25 @@ public final class FullMapScreen extends Screen {
         if (p != null) Waypoints.remove(p);
     }
 
+    /** Сетка чанков (16 блоков) поверх полной карты: линии каждые 16·ppb пикселей. */
+    private void drawChunkGrid(DrawContext ctx, double scx, double scy, double ppb, Theme theme) {
+        double step = 16.0 * ppb;
+        if (step < 4) return;   // слишком плотно: сетка превращается в заливку
+        int color = theme.accent & 0x33FFFFFF;
+        double bx0 = scx + (Math.floor((cx - areaSize / (2 * ppb)) / 16.0) * 16 - cx) * ppb;
+        for (double x = bx0; x < areaX + areaSize; x += step) {
+            if (x < areaX) continue;
+            int ix = (int) Math.round(x);
+            D.fill(ctx, ix, areaY, ix + 1, areaY + areaSize, color);
+        }
+        double bz0 = scy + (Math.floor((cz - areaSize / (2 * ppb)) / 16.0) * 16 - cz) * ppb;
+        for (double y = bz0; y < areaY + areaSize; y += step) {
+            if (y < areaY) continue;
+            int iy = (int) Math.round(y);
+            D.fill(ctx, areaX, iy, areaX + areaSize, iy + 1, color);
+        }
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_N) {
