@@ -1,10 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": "Один проект: страница мини-сайта (функция api/index.js и статика dist/) и функции /api/*, включая релей меток /api/presence.",
   "outputDirectory": "dist",
   "buildCommand": "node scripts/build-site.js",
   "installCommand": "echo no-install",
   "rewrites": [
-    { "source": "/", "destination": "/api/index" }
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

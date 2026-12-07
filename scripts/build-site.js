@@ -1,7 +1,7 @@
-// Сборка статики мини-сайта: разметка из api/index.js -> dist/index.html.
+// Сборка статики мини-сайта: site/index.html -> dist/index.html.
 //
-// Страницу отдаёт функция api/index.js; здесь та же разметка выгружается в dist/
-// для статического хостинга и локальной проверки.
+// Страница — один файл без сборщиков. Скрипт нужен, чтобы положить её в dist/
+// для локальной проверки и для статических хостингов.
 const fs = require('fs');
 const path = require('path');
 
@@ -10,6 +10,6 @@ const to = path.join(root, 'dist');
 
 fs.rmSync(to, { recursive: true, force: true });
 fs.mkdirSync(to, { recursive: true });
-fs.writeFileSync(path.join(to, 'index.html'), require(path.join(root, 'api', 'index.js')).PAGE);
+fs.copyFileSync(path.join(root, 'site', 'index.html'), path.join(to, 'index.html'));
 
 console.log('Сайт собран в dist/:', fs.readdirSync(to).join(', '));

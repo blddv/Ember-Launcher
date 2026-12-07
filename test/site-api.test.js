@@ -196,7 +196,7 @@ test('reports GET returns only the caller reports', async () => {
 
 test('site page and shared helper exist and never ship the service key', () => {
   const root = path.join(__dirname, '..');
-  const page = require(path.join(root, 'api', 'index.js')).PAGE;
+  const page = fs.readFileSync(path.join(root, 'site', 'index.html'), 'utf8');
   assert.match(page, /\/api\/stats/);
   assert.match(page, /\/api\/reports/);
   // Браузеру незачем знать ключи Supabase.
