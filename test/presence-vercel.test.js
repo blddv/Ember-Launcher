@@ -25,7 +25,7 @@ test('site build writes the page into dist/', () => {
   const root = path.join(__dirname, '..');
   execFileSync(process.execPath, [path.join(root, 'scripts', 'build-site.js')], { stdio: 'pipe' });
   const built = fs.readFileSync(path.join(root, 'dist', 'index.html'), 'utf8');
-  const source = require(path.join(root, 'site', 'page.js'));
+  const source = require(path.join(root, 'api', 'index.js')).PAGE;
   assert.equal(built, source);
   assert.match(built, /\/api\/stats/);
 });

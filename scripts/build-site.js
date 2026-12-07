@@ -1,8 +1,7 @@
-// Сборка статики мини-сайта: site/page.js -> dist/index.html.
+// Сборка статики мини-сайта: разметка из api/index.js -> dist/index.html.
 //
-// Разметка живёт в site/page.js: тот же файл отдаёт функция api/index.js, так
-// что страница работает и без статики. Здесь она просто выгружается в dist/ для
-// любого статического хостинга и для проверки локально.
+// Страницу отдаёт функция api/index.js; здесь та же разметка выгружается в dist/
+// для статического хостинга и локальной проверки.
 const fs = require('fs');
 const path = require('path');
 
@@ -11,6 +10,6 @@ const to = path.join(root, 'dist');
 
 fs.rmSync(to, { recursive: true, force: true });
 fs.mkdirSync(to, { recursive: true });
-fs.writeFileSync(path.join(to, 'index.html'), require(path.join(root, 'site', 'page.js')));
+fs.writeFileSync(path.join(to, 'index.html'), require(path.join(root, 'api', 'index.js')).PAGE);
 
 console.log('Сайт собран в dist/:', fs.readdirSync(to).join(', '));
