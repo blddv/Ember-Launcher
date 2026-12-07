@@ -1,14 +1,14 @@
 {
-  "//": "Матрица сборок Orange Visuals. versions/*.properties содержат версии Minecraft/Yarn/Fabric API; supported=false означает, что jar для этой версии в лаунчер не входит и мод в такой сборке будет выключен. Стек HUD 1.21.x общий, поэтому поддерживаются все свежие версии; 1.20.x (legacy=true) ждут отдельного слоя отрисовки.",
+  "//": "Матрица сборок Orange Visuals. versions/*.properties содержат версии Minecraft/Yarn/Fabric API; supported=false означает, что jar для этой версии в лаунчер не входит и мод в такой сборке будет выключен.",
   "mod": "1.8.0",
   "targets": [
-    { "id": "1.21.11", "loader": "fabric", "minecraft": "1.21.11", "supported": true },
-    { "id": "1.21.8", "loader": "fabric", "minecraft": "1.21.8", "supported": true },
+    { "id": "1.21.11", "loader": "fabric", "minecraft": "1.21.11", "supported": false, "note": "1.21.6+ перешли на GuiRenderState: нужен Loom 1.14 и Gradle 9, профиль готов" },
+    { "id": "1.21.8", "loader": "fabric", "minecraft": "1.21.8", "supported": false, "note": "1.21.6+ перешли на GuiRenderState: нужен Loom 1.14 и Gradle 9, профиль готов" },
     { "id": "1.21.5", "loader": "fabric", "minecraft": "1.21.5", "supported": true },
     { "id": "1.21.4", "loader": "fabric", "minecraft": "1.21.4", "supported": true },
     { "id": "1.21.1", "loader": "fabric", "minecraft": "1.21.1", "supported": true },
-    { "id": "1.20.6", "loader": "fabric", "minecraft": "1.20.6", "supported": false, "legacy": true, "note": "нужен legacy-слой HUD: в 1.20.x другая отрисовка, сборка пока без HUD и карты" },
-    { "id": "1.20.4", "loader": "fabric", "minecraft": "1.20.4", "supported": false, "legacy": true, "note": "нужен legacy-слой HUD: в 1.20.x другая отрисовка, сборка пока без HUD и карты" },
-    { "id": "1.20.1", "loader": "fabric", "minecraft": "1.20.1", "supported": false, "legacy": true, "note": "нужен legacy-слой HUD: в 1.20.x другая отрисовка, сборка пока без HUD и карты" }
+    { "id": "1.20.6", "loader": "fabric", "minecraft": "1.20.6", "supported": false, "legacy": true, "note": "в 1.20.x другая отрисовка мира: нужен отдельный слой без миникарты" },
+    { "id": "1.20.4", "loader": "fabric", "minecraft": "1.20.4", "supported": false, "legacy": true, "note": "в 1.20.x другая отрисовка мира: нужен отдельный слой без миникарты" },
+    { "id": "1.20.1", "loader": "fabric", "minecraft": "1.20.1", "supported": false, "legacy": true, "note": "в 1.20.x другая отрисовка мира: нужен отдельный слой без миникарты" }
   ]
 }

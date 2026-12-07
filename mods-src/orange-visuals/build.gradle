@@ -1,10 +1,10 @@
-// Loom и Gradle для каждой эпохи Minecraft разные:
-//  - 1.20.x/1.21.x со старым стеком GUI — Loom 1.11 (последний, работающий на Gradle 8.14);
-//  - 1.21.6+ — Loom 1.14 (Gradle 9.2), там DrawContext переехал на GuiRenderState.
-// Версия выбирается из gradle-свойства loom_version (его подставляет scripts/build-mod.js
-// из versions/<id>.properties), по умолчанию — старый Loom.
-apply plugin: 'fabric-loom'
-apply plugin: 'maven-publish'
+plugins {
+    // Loom 1.7.4 + Gradle 8.x: собирает весь 1.21.x со стеком DrawContext (до 1.21.6).
+    // Для 1.21.6+ (GuiRenderState) нужен Loom 1.14 и Gradle 9 — это отдельная задача,
+    // такие цели в versions/targets.json помечены supported=false.
+    id 'fabric-loom' version '1.7.4'
+    id 'maven-publish'
+}
 
 version = project.mod_version
 group = project.maven_group

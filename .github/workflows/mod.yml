@@ -14,17 +14,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     # Один jar на версию Minecraft: матрица CI повторяет versions/targets.json.
-    # Для 1.21.6+ нужен Gradle 9.2 (Loom 1.14, стек GuiRenderState), до него — 8.14.
+    # Поддерживаемые цели — 1.21.1…1.21.5 (общий стек DrawContext, Loom 1.7.4 + Gradle 8.8).
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { target: '1.21.11', gradle: '9.2' }
-          - { target: '1.21.8', gradle: '9.2' }
-          - { target: '1.21.5', gradle: '8.14' }
-          - { target: '1.21.4', gradle: '8.14' }
-          - { target: '1.21.1', gradle: '8.14' }
+        target: ['1.21.5', '1.21.4', '1.21.1']
     name: Minecraft ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +33,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: ${{ matrix.gradle }}
+          gradle-version: '8.8'
       - name: Build Orange Visuals for Minecraft ${{ matrix.target }}
         shell: bash
         env:
