@@ -6,6 +6,7 @@
   else (root.EMB_LOCALES = root.EMB_LOCALES || {}).en = dict;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   return {
+  "Только Java Edition: отдельные Rust-движки скрыты, пока они не готовы.": "Java Edition only: the separate Rust engines are hidden until they are ready.",
   " · {n} аккаунтов": " · {n} accounts",
   " Фильтр по версии выключён, проверяйте совместимость.": " Filter by version is off, check compatibility yourself.",
   " Это сборка Horizon: Java-моды из Modrinth и CurseForge в неё не ставятся.": " This is a Horizon build: Java mods from Modrinth and CurseForge cannot be installed here.",

@@ -58,6 +58,9 @@ EMB.renderSidebarFoot = function renderSidebarFoot() {
 };
 
 EMB.setView = function setView(v) {
+  // Вырезанный раздел нельзя открыть даже по прямой ссылке (data-nav/go-*):
+  // логика остаётся, но интерфейса нет, пока EMB.FEATURES.rust выключен.
+  if (v === 'rust' && !EMB.featureOn('rust')) v = 'home';
   EMB.state.view = v;
   document.querySelectorAll('.topnav-item').forEach(b => b.classList.toggle('active', b.dataset.nav === v));
   // Не создаём устаревшие сотни карточек непосредственно перед новым поиском.

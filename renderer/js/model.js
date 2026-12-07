@@ -39,14 +39,20 @@ EMB.state = {
   keyCapture: null,
 };
 
+// Вырезанные разделы: логика Minecraft на Rust остаётся в коде (src/rust.js,
+// src/horizon.js, views/rust.js), но вкладка не показывается, пока движки не
+// будут готовы. Чтобы вернуть раздел, раскомментируйте вкладку в EMB.NAV_ITEMS
+// выше и переключите флаг в true.
+EMB.FEATURES = { rust: false };
+
 // Навигация лаунчера: один ряд вкладок в верхней панели.
 // short — подпись для верхней панели, label — полная (для подсказок и меню).
-EMB.NAV = [
+EMB.NAV_ITEMS = [
   { group: 'Игра', items: [
     { id: 'home', label: 'Главная', icon: 'home' },
     { id: 'instances', label: 'Сборки', icon: 'layers' },
     { id: 'mods', label: 'Моды и сборки', short: 'Моды', icon: 'puzzle' },
-    { id: 'rust', label: 'Minecraft на Rust', short: 'Rust', icon: 'bolt' },
+    // { id: 'rust', label: 'Minecraft на Rust', short: 'Rust', icon: 'bolt', feature: 'rust' },
     { id: 'screens', label: 'Скриншоты', icon: 'image' },
   ] },
   { group: 'Система', items: [
@@ -54,6 +60,12 @@ EMB.NAV = [
     { id: 'settings', label: 'Настройки', icon: 'gear' },
   ] },
 ];
+EMB.featureOn = id => EMB.FEATURES[id] === true;
+// Вкладки вырезанных разделов не попадают в панель, пока флаг выключен.
+EMB.NAV = EMB.NAV_ITEMS
+  .map(g => ({ ...g, items: g.items.filter(it => !it.feature || EMB.featureOn(it.feature)) }))
+  .filter(g => g.items.length);
+EMB.navIds = () => EMB.NAV.flatMap(g => g.items.map(it => it.id));
 
 EMB.LOADERS = [
   { id: 'vanilla', label: 'Vanilla' },

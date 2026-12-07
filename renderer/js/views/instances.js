@@ -181,9 +181,9 @@ EMB.modals.modalNewInstance = function modalNewInstance() {
           <div class="field"><label>${t('Платформа')}</label>
             <div class="seg wrap">
               <button class="${!rust ? 'active' : ''}" data-platform="java">Java Edition</button>
-              ${EMB.RUST_PLATFORMS.map(p => `<button class="${plat === p.id ? 'active' : ''}" data-platform="${p.id}">${p.label} (Rust)</button>`).join('')}
+              ${EMB.featureOn('rust') ? EMB.RUST_PLATFORMS.map(p => `<button class="${plat === p.id ? 'active' : ''}" data-platform="${p.id}">${p.label} (Rust)</button>`).join('') : ''}
             </div>
-            <div class="hint">${t('Minecraft на Rust — отдельный движок: своя папка, свои моды (.hmod) и своя страница «Minecraft Rust». Java-моды и загрузчики к нему не подходят.')}</div>
+            <div class="hint">${EMB.featureOn('rust') ? t('Minecraft на Rust — отдельный движок: своя папка, свои моды (.hmod) и своя страница «Minecraft Rust». Java-моды и загрузчики к нему не подходят.') : t('Только Java Edition: отдельные Rust-движки скрыты, пока они не готовы.')}</div>
           </div>
           ${rust ? `
           <div class="grid-2 tight">
@@ -320,8 +320,11 @@ EMB.modals.paletteItems = function paletteItems() {
     { label: t('Играть (выбранная сборка)'), hint: t('Запуск'), run: () => EMB.actions.launch() },
     { label: EMB.state.running ? t('Остановить игру') : t('Остановить игру (сейчас не запущена)'), run: () => window.ember.game.stop() },
     { label: t('Новая сборка'), run: () => EMB.modals.openNewInstance() },
-    { label: t('Новая сборка Horizon (Minecraft на Rust)'), hint: t('Rust'), run: () => EMB.modals.openRustInstance('horizon') },
-    { label: t('Моды для Minecraft на Rust (реестр Horizon)'), hint: t('Rust'), run: () => EMB.setView('rust') },
+    // Rust-команды показываем только при включённом EMB.FEATURES.rust.
+    ...(EMB.featureOn('rust') ? [
+      { label: t('Новая сборка Horizon (Minecraft на Rust)'), hint: t('Rust'), run: () => EMB.modals.openRustInstance('horizon') },
+      { label: t('Моды для Minecraft на Rust (реестр Horizon)'), hint: t('Rust'), run: () => EMB.setView('rust') },
+    ] : []),
     { label: t('Импорт сборки из .zip'), run: () => EMB.actions.importZip() },
     { label: t('Оптимизация: применить пресет к выбранной сборке'), run: () => EMB.actions.applyPerf() },
     { label: t('Поиск модов'), run: () => EMB.setView('mods') },

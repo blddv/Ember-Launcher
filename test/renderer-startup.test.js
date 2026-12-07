@@ -36,9 +36,15 @@ test('all scripts load in the same page and render without waiting for the netwo
   assert.match(elements.view.innerHTML, /Создайте первую сборку/);
   assert.equal(global.EMB.i18n.names.ru, 'Русский');
   assert.equal(global.EMB.state.settings.ram, 4096);
-  for (const name of ['home', 'instances', 'mods', 'rust', 'screens', 'account', 'settings']) {
+  // Вкладки в панели — 6 штук; rust вырезан из навигации, но его логика и вид остаются.
+  assert.equal(global.EMB.navIds().join(','), 'home,instances,mods,screens,account,settings');
+  assert.equal(global.EMB.FEATURES.rust, false);
+  for (const name of ['home', 'instances', 'mods', 'screens', 'account', 'settings', 'rust']) {
     assert.equal(typeof global.EMB.views[name](), 'string', `${name} must render`);
   }
+  // Прямой переход на вырезанную вкладку не открывает её пустым экраном.
+  global.EMB.setView('rust');
+  assert.equal(global.EMB.state.view, 'home');
   global.EMB.state.modal = { type: 'new', platform: 'java', name: '', version: '', loader: 'fabric', loaderVersion: '', snap: false };
   global.EMB.state.coverSearch = global.EMB.modals.newCoverSearch('ni-pick-result');
   assert.match(global.EMB.modals.modalNewInstance(), /ni-version-wrap/);
@@ -65,6 +71,8 @@ test('launcher shell uses a top tab bar and a status bar instead of the old side
   assert.match(css, /grid-template-areas: "bar" "main" "status"/);
   // Ни одна вкладка не спрятана во вложенном меню: все пункты в одном ряду
   const model = read('renderer/js/model.js');
-  const nav = model.slice(model.indexOf('EMB.NAV = ['), model.indexOf('EMB.LOADERS'));
-  assert.equal((nav.match(/id: '/g) || []).length, 7);
+  const nav = model.slice(model.indexOf('EMB.NAV_ITEMS = ['), model.indexOf('EMB.LOADERS'));
+  // 6 видимых вкладок: rust закомментирован и появится только при включённом флаге.
+  assert.equal((nav.match(/^\s*\{ id: '/gm) || []).length, 6);
+  assert.match(nav, /\/\/ \{ id: 'rust'.*feature: 'rust'/);
 });
