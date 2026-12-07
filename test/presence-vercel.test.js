@@ -13,18 +13,19 @@ test('vercel config builds the site page and keeps the relay under /api', () => 
   assert.equal(config.outputDirectory, 'dist');
   assert.equal(config.buildCommand, 'node scripts/build-site.js');
   assert.equal(config.installCommand, 'echo no-install');
-  // Релей живёт в корневом api/ и доступен как /api/presence; всё остальное — страница.
+  // Релей живёт в корневом api/ и доступен как /api/presence.
   assert.ok(fs.existsSync(path.join(root, 'api', 'presence.js')));
-  const fallback = config.rewrites.find(r => r.destination === '/index.html');
-  assert.match(fallback.source, /api\//);
+  // Корень отдаёт страницу функцией: статика на Vercel может не собраться, а функция — всегда.
+  assert.ok(fs.existsSync(path.join(root, 'api', 'index.js')));
+  assert.equal(config.rewrites.find(r => r.source === '/').destination, '/api/index');
 });
 
-test('site build copies the page into dist/', () => {
+test('site build writes the page into dist/', () => {
   const { execFileSync } = require('node:child_process');
   const root = path.join(__dirname, '..');
   execFileSync(process.execPath, [path.join(root, 'scripts', 'build-site.js')], { stdio: 'pipe' });
   const built = fs.readFileSync(path.join(root, 'dist', 'index.html'), 'utf8');
-  const source = fs.readFileSync(path.join(root, 'site', 'index.html'), 'utf8');
+  const source = require(path.join(root, 'site', 'page.js'));
   assert.equal(built, source);
   assert.match(built, /\/api\/stats/);
 });

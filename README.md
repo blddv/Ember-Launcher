@@ -125,7 +125,7 @@ select cron.schedule('ember-cleanup', '0 4 * * *', $$select public.ember_cleanup
 
 Адрес не менялся: `https://ember-launcher-site.vercel.app/api/presence`. Реализация — `api/presence.js`: те же коды ответов, что у `presence-server/relay.js`, но аренды хранятся в Redis (Vercel KV или Upstash), поэтому их видят все экземпляры функции. Переменные окружения: `KV_REST_API_URL` + `KV_REST_API_TOKEN` либо `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`. Без них функция откатывается на память контейнера — для проверки годится, для стабильной работы нет (тогда лучше `presence-server/server.js` на постоянном хосте, логика та же).
 
-Функции лежат в корневом `api/`: `/api/stats`, `/api/heartbeat`, `/api/reports` и `/api/presence`. Страница собирается `scripts/build-site.js` из `site/` в `dist/`; на Vercel сборка проекта — этот же скрипт, а `/api/*` идут в функции.
+Функции лежат в корневом `api/`: `/api/stats`, `/api/heartbeat`, `/api/reports` и `/api/presence`. Разметка лежит в `site/page.js`: её отдаёт функция `api/index.js` (корень сайта) и она же выгружается в `dist/` скриптом `scripts/build-site.js`. Так страница доступна даже если статику не собрать, а `/api/*` — отдельные функции.
 
 #### Переменные окружения Vercel
 
@@ -183,7 +183,7 @@ mods-src/            исходники мода (Fabric; jar на каждую 
 presence-server/     релей меток: relay.js (общая логика) и server.js (свой хост)
 api/                 функции: stats, heartbeat, reports, presence, _shared
 site/index.html      страница: счётчики и форма обращений
-site/                страница мини-сайта (собирается в dist/)
+site/page.js         разметка мини-сайта (отдаёт api/index.js и dist/)
 dist/                результат сборки страницы
 supabase/            SQL-схема: таблицы, RPC и уборка отвеченных обращений
 vercel.json          страница в корне + /api/* функции
