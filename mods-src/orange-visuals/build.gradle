@@ -56,12 +56,16 @@ sourceSets {
             }
         }
     }
-    legacyCompat {
-        java {
-            srcDir 'src/legacy/java'
-            include 'com/ember/visuals/*Compat.java'
+    // Совместимость 1.20.x: отдельный набор компилируется только для legacy-профиля,
+    // иначе на 1.21 его старый API (VertexConsumerProvider без DrawContext) ломает сборку.
+    if (legacy) {
+        legacyCompat {
+            java {
+                srcDir 'src/legacy/java'
+                include 'com/ember/visuals/*Compat.java'
+            }
+            compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         }
-        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
     }
 }
 
