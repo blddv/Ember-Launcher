@@ -13,8 +13,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Две версии Minecraft в матрице сборки: каждый jar компилируется отдельно.
-    timeout-minutes: 40
+    # Один jar на версию Minecraft: матрица CI повторяет versions/targets.json,
+    # поэтому падение на одной версии не мешает увидеть результат по остальным.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ['1.21.11', '1.21.8', '1.21.5', '1.21.4', '1.21.1', '1.20.6', '1.20.4', '1.20.1']
+    name: Minecraft ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,8 +34,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-      - name: Build Orange Visuals for every supported Minecraft version
+      - name: Build Orange Visuals for Minecraft ${{ matrix.target }}
         shell: bash
+        env:
+          MOD_TARGETS: ${{ matrix.target }}
         run: |
           set -o pipefail
           npm run build:mod 2>&1 | tee mod-build.log
@@ -44,6 +52,6 @@ jobs:
         run: node scripts/check-mod.js
       - uses: actions/upload-artifact@v4
         with:
-          name: orange-visuals-jars
-          path: mods/orange-visuals-fabric-*.jar
+          name: orange-visuals-jar-${{ matrix.target }}
+          path: mods/orange-visuals-fabric-${{ matrix.target }}.jar
           if-no-files-found: error

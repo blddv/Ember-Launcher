@@ -51,8 +51,17 @@ function targetProps(t) {
   };
 }
 
+// Какие цели собирать: по умолчанию все поддерживаемые, а для CI-матрицы
+// (и ручной сборки одной версии) — только перечисленные в MOD_TARGETS.
+const only = (process.env.MOD_TARGETS || '').split(',').map(x => x.trim()).filter(Boolean);
+const selected = only.length ? targets.filter(t => only.includes(t.id)) : targets;
+if (!selected.length) {
+  console.error(`No targets matched MOD_TARGETS=${only.join(',')}`);
+  process.exit(1);
+}
+
 let failed = false;
-for (const t of targets) {
+for (const t of selected) {
   const p = targetProps(t);
   const args = ['--no-daemon', 'clean', 'build'];
   for (const [key, value] of Object.entries(p)) args.push(`-P${key}=${value}`);

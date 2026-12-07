@@ -13,7 +13,7 @@
   "mixins": ["orangevisuals.mixins.json"],
   "depends": {
     "fabricloader": ">=0.15.0",
-    "minecraft": "~1.21.1",
+    "minecraft": ">=1.21.1 <1.21.12",
     "java": ">=21",
     "fabric-api": "*"
   }

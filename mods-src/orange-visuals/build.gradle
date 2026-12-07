@@ -47,8 +47,10 @@ sourceSets {
         }
     }
     legacyCompat {
-        java.srcDir 'src/legacy/java'
-        include 'com/ember/visuals/*Compat.java'
+        java {
+            srcDir 'src/legacy/java'
+            include 'com/ember/visuals/*Compat.java'
+        }
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
     }
 }

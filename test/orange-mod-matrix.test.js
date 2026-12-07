@@ -29,16 +29,33 @@ test('every build target has its own version profile with Yarn and Fabric API', 
   }
 });
 
-test('launcher support follows supported targets only', () => {
-  // 1.21.1 собирается всегда
-  assert.deepEqual(modBuilds.supportFor('fabric', '1.21.1'), { ok: true, build: 'orange-visuals-fabric-1.21.1.jar' });
-  // 1.20.1 — второй профиль сборки мода
-  assert.deepEqual(modBuilds.supportFor('fabric', '1.20.1'), { ok: true, build: 'orange-visuals-fabric-1.20.1.jar' });
-  // остальные загрузчики и неподдерживаемые версии объясняют причину, а не молчат
+test('mod supports the whole 1.21.x render stack, not just 1.21.1', () => {
+  // Стек HUD 1.21.x общий (DrawContext + MatrixStack), поэтому jar собирается
+  // на каждую свежую версию — именно это и есть «мод для больших версий».
+  for (const id of ['1.21.11', '1.21.8', '1.21.5', '1.21.4', '1.21.1']) {
+    assert.deepEqual(modBuilds.supportFor('fabric', id), { ok: true, build: `orange-visuals-fabric-${id}.jar` }, id);
+  }
+  // 1.20.x ждут отдельного legacy-слоя: честно сообщаем причину, а не молчим
+  const legacy = modBuilds.supportFor('fabric', '1.20.1');
+  assert.equal(legacy.ok, false);
+  assert.match(legacy.reason, /не собран/);
+  // Остальные загрузчики объясняют причину
   assert.equal(modBuilds.supportFor('forge', '1.21.1').ok, false);
-  const other = modBuilds.supportFor('fabric', '1.21.4');
+  // Версии вне матрицы перечисляют, для чего мод собран
+  const other = modBuilds.supportFor('fabric', '1.19.4');
   assert.equal(other.ok, false);
   assert.match(other.reason, /не собран/);
+  assert.match(other.reason, /1\.21\.11/);
+});
+
+test('every supported target keeps the mod dependency range of its own version line', () => {
+  // fabric.mod.json основного слоя должен пускать 1.21.x целиком: иначе jar
+  // соберётся под 1.21.8, но Fabric откажется его грузить.
+  const meta = JSON.parse(read('mods-src/orange-visuals/src/main/resources/fabric.mod.json'));
+  assert.match(meta.depends.minecraft, />=1\.21\.1 <1\.21\.12/);
+  for (const id of ['1.21.11', '1.21.8', '1.21.5', '1.21.4', '1.21.1']) {
+    assert.ok(modBuilds.builds()['fabric:' + id], `${id} must be in the launcher build map`);
+  }
 });
 
 test('legacy 1.20.1 profile compiles for Java 17 and ships its own HUD source set', () => {
