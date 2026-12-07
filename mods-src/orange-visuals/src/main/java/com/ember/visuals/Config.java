@@ -16,8 +16,6 @@ public class Config {
     // Это только метка «у игрока тоже EMBER», а не подтверждение личности.
     public boolean presenceEnabled = false;
     public String presenceUrl = "";
-    // Кнопка «сайт EMBER» в меню и по клику на метку.
-    public String siteUrl = "https://blddv.github.io/Ember-Launcher/";
 
     // HUD
     public boolean hudFps = true;

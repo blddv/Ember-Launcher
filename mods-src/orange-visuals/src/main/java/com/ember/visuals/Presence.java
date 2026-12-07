@@ -60,25 +60,6 @@ public final class Presence {
     /** Метка у ника: «[EMBER]» — значит у игрока включён тот же обмен, больше ничего. */
     public static String label() { return "[EMBER] "; }
 
-    /** Короткий адрес сайта для подсказки в интерфейсе. */
-    public static String siteLabel(String url) {
-        try {
-            URI u = URI.create(url == null ? "" : url.trim());
-            String host = u.getHost();
-            return host == null ? "" : host;
-        } catch (Exception ignored) { return ""; }
-    }
-
-    /** Открывает сайт EMBER в системном браузере. Только https, чтобы не запустить чужую команду. */
-    public static boolean openSite(String url) {
-        try {
-            URI u = URI.create(url == null ? "" : url.trim());
-            if (!"https".equalsIgnoreCase(u.getScheme()) || u.getHost() == null) return false;
-            net.minecraft.util.Util.getOperatingSystem().open(u);
-            return true;
-        } catch (Exception ignored) { return false; }
-    }
-
     // Вызывается на игровом потоке; сеть и разбор ответа выполняются асинхронно.
     public static void tick(MinecraftClient client, Config cfg) {
         if (!cfg.presenceEnabled) { reset(); return; }
@@ -156,7 +137,7 @@ public final class Presence {
             URI u = URI.create(value == null ? "" : value.trim());
             String host = u.getHost();
             if (host == null || u.getUserInfo() != null || u.getFragment() != null || u.getQuery() != null ||
-                    !"/v1/presence".equals(u.getPath())) return null;
+                    !("/v1/presence".equals(u.getPath()) || "/api/presence".equals(u.getPath()))) return null;
             boolean local = host.equalsIgnoreCase("localhost") || host.equals("127.0.0.1") || host.equals("[::1]") || host.equals("::1");
             return "https".equalsIgnoreCase(u.getScheme()) || (local && "http".equalsIgnoreCase(u.getScheme())) ? u : null;
         } catch (Exception ignored) { return null; }

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "//": "Только серверная функция релея присутствия: сайт проекта живёт на GitHub Pages, поэтому корень отдаёт 404, а не страницу.",
+  "builds": [{ "src": "api/**/*.js", "use": "@vercel/node" }],
+  "routes": [
+    { "src": "/api/presence", "methods": ["POST"], "dest": "/api/presence.js" },
+    { "src": "/(.*)", "dest": "/api/presence.js" }
+  ]
+}

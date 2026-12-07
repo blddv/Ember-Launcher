@@ -6,9 +6,8 @@
   else (root.EMB_LOCALES = root.EMB_LOCALES || {}).en = dict;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   return {
-  "Сайт EMBER (кнопка в игре)": "EMBER site (in-game button)",
-  "Кнопка «Сайт» в меню мода и метка у ника ведут сюда. Только https.": "The in-game “Site” button and the name tag both open this address. HTTPS only.",
-  "Укажите HTTPS-адрес сайта, например https://example.com": "Enter an HTTPS site address, e.g. https://example.com",
+  "Серверная часть — эта же папка репозитория: на Vercel корень проекта отдаёт функцию /api/presence, страниц у неё нет. Укажите полный адрес функции.": "Server side lives in this repo: on Vercel the project root serves the /api/presence function and no pages. Enter the full function URL.",
+  "На Vercel нужен адрес вида https://проект.vercel.app/api/presence: релей — это функция, а не сайт.": "On Vercel the address must be https://your-project.vercel.app/api/presence: the relay is a function, not a site.",
   "Только Java Edition: отдельные Rust-движки скрыты, пока они не готовы.": "Java Edition only: the separate Rust engines are hidden until they are ready.",
   " · {n} аккаунтов": " · {n} accounts",
   " Фильтр по версии выключён, проверяйте совместимость.": " Filter by version is off, check compatibility yourself.",
@@ -257,7 +256,7 @@
   "Добровольная отправка UUID и хеша адреса сервера выбранному сервису; метки не подтверждают личность": "Optionally send your UUID and a hash of the server address to the chosen service; badges do not verify identity",
   "HTTPS-адрес сервиса присутствия": "Presence service HTTPS URL",
   "Оба игрока должны включить функцию и указать один сервис. Он видит ваш IP и может определить сервер по хешу. Пароли и токены не отправляются. Изменения вступают в силу при следующем запуске игры.": "Both players must enable this and use the same service. It sees your IP and may infer the server from its hash. Passwords and tokens are not sent. Changes take effect on the next game launch.",
-  "Укажите HTTPS-адрес сервиса, заканчивающийся на /v1/presence": "Enter an HTTPS service URL ending in /v1/presence",
+  "Укажите HTTPS-адрес сервиса меток, заканчивающийся на /api/presence (Vercel) или /v1/presence (свой сервер)": "Enter an HTTPS relay address ending in /api/presence (Vercel) or /v1/presence (own server)",
   "Для меток нужен Orange Visuals 1.7.0 или новее. Пересоберите мод перед запуском лаунчера.": "Player badges require Orange Visuals 1.7.0 or newer. Rebuild the mod before starting the launcher.",
   "Загрузка версий Minecraft…": "Loading Minecraft versions…",
   "Не удалось загрузить список версий Minecraft": "Could not load the Minecraft version list",

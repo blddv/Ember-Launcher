@@ -40,9 +40,6 @@ const DEFAULTS = {
     enabled: true,
     presenceEnabled: false, // добровольный значок «игрок тоже с EMBER» через внешний сервис
     presenceUrl: '',        // HTTPS-адрес /v1/presence, задаётся пользователем
-    // Сайт EMBER: уже опубликован на GitHub Pages. Кнопка «Сайт» в игре и в лаунчере
-    // ведёт сюда; адрес можно сменить на свой домен (например, проект на Vercel).
-    siteUrl: 'https://blddv.github.io/Ember-Launcher/',
     menuKey: 344,           // GLFW-код клавиши меню: 344 — R SHIFT
     zoomKey: 67,            // GLFW-код клавиши зума: 67 — C
     customFov: false,

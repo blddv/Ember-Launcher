@@ -116,25 +116,15 @@ EMB.actions.saveSettings = async function saveSettings() {
       minimapChunkGrid: EMB.$('#ov-chunk-grid').checked,
       mapKey: +EMB.$('#ov-mapkey').dataset.code,
       waypointKey: +EMB.$('#ov-waypointkey').dataset.code,
-      siteUrl: (EMB.$('#ov-site-url') || {}).value ? EMB.$('#ov-site-url').value.trim() : (EMB.state.settings.orangeVisuals || {}).siteUrl,
     },
   };
-  // Сайт открывается из игры, поэтому разрешаем только https-адрес.
-  if (patch.orangeVisuals.siteUrl) {
-    try {
-      const site = new URL(patch.orangeVisuals.siteUrl);
-      if (site.protocol !== 'https:' || site.username || site.password) throw new Error();
-    } catch (_) {
-      return EMB.toast(t('Укажите HTTPS-адрес сайта, например https://example.com'), 'err');
-    }
-  }
   if (patch.orangeVisuals.presenceEnabled) {
     try {
       const url = new URL(patch.orangeVisuals.presenceUrl);
       const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-      if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.hash || url.search || url.pathname !== '/v1/presence') throw new Error();
+      if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.hash || url.search || !['/v1/presence', '/api/presence'].includes(url.pathname)) throw new Error();
     } catch (_) {
-      return EMB.toast(t('Укажите HTTPS-адрес сервиса, заканчивающийся на /v1/presence'), 'err');
+      return EMB.toast(t('Укажите HTTPS-адрес сервиса меток, заканчивающийся на /api/presence (Vercel) или /v1/presence (свой сервер)'), 'err');
     }
   }
   try {

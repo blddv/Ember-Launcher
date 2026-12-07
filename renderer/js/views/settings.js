@@ -232,15 +232,10 @@ EMB.views.settings = function viewSettings() {
             ${ovToggle('ov-presence', t('Включить метки'), ov.presenceEnabled)}
             <div class="field" style="margin-top:10px"><label>${t('HTTPS-адрес сервиса')}</label>
               <input class="input" id="ov-presence-url" placeholder="https://example.org/v1/presence" value="${EMB.esc(ov.presenceUrl || '')}" spellcheck="false">
+              <div class="hint">${t('На Vercel нужен адрес вида https://проект.vercel.app/api/presence: релей — это функция, а не сайт.')}</div>
               <div class="hint">${t('Добровольно: отправляются UUID и хеш адреса сервера. Оба игрока указывают один сервис. Метка «[EMBER]» у ника значит только то, что у игрока тоже EMBER, — это не подтверждение личности. Изменения — со следующего запуска игры.')}</div>
             </div>
-            <div class="field" style="margin-top:10px"><label>${t('Сайт EMBER (кнопка в игре)')}</label>
-              <div class="row">
-                <input class="input grow" id="ov-site-url" placeholder="https://blddv.github.io/Ember-Launcher/" value="${EMB.esc(ov.siteUrl || '')}" spellcheck="false">
-                <button class="btn" data-act="ov-open-site">${EMB.icon('ext')} ${t('Открыть')}</button>
-              </div>
-              <div class="hint">${t('Кнопка «Сайт» в меню мода и метка у ника ведут сюда. Только https.')}</div>
-            </div>
+            <div class="hint" style="margin-top:8px">${t('Серверная часть — эта же папка репозитория: на Vercel корень проекта отдаёт функцию /api/presence, страниц у неё нет. Укажите полный адрес функции.')}</div>
           </div>
         </div>
       </div>

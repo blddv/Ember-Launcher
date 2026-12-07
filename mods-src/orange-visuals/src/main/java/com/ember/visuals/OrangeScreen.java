@@ -209,14 +209,6 @@ public class OrangeScreen extends Screen {
                 : "С EMBER рядом: " + Presence.peerCount();
         addDrawableChild(ButtonWidget.builder(Text.literal(peers), b -> {})
                 .dimensions(x2, top + ROW * r++, COL_W, BTN_H).build()).active = false;
-        String site = Presence.siteLabel(c.siteUrl);
-        addDrawableChild(ButtonWidget.builder(Text.literal(site.isEmpty() ? "Сайт EMBER" : "Сайт: " + site), b -> {
-            if (!Presence.openSite(c.siteUrl)) {
-                if (MinecraftClient.getInstance().player != null) {
-                    MinecraftClient.getInstance().player.sendMessage(Text.literal("Не удалось открыть сайт EMBER"), false);
-                }
-            }
-        }).dimensions(x2, top + ROW * r++, COL_W, BTN_H).build()).active = !site.isEmpty();
         addDrawableChild(ButtonWidget.builder(Text.literal("Адрес сервиса меток — в лаунчере"), b -> {})
                 .dimensions(x2, top + ROW * r++, COL_W, BTN_H).build()).active = false;
     }
