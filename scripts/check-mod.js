@@ -38,7 +38,11 @@ function checkArtifacts(dir = root) {
   const version = readModVersion(properties);
   let matrix = { targets: [] };
   try { matrix = JSON.parse(fs.readFileSync(matrixPath, 'utf8')); } catch (_) { /* ниже попадёт в ошибки */ }
-  const targets = (matrix.targets || []).filter(t => t.supported !== false);
+  // В CI каждый job собирает одну версию: MOD_TARGETS ограничивает проверку ею.
+  const only = (process.env.MOD_TARGETS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const targets = (matrix.targets || [])
+    .filter(t => t.supported !== false)
+    .filter(t => !only.length || only.includes(t.id));
   if (!targets.length) problems.push('в versions/targets.json нет ни одной поддерживаемой цели');
   if (matrix.mod && version && matrix.mod !== version) {
     problems.push(`versions/targets.json: mod ${matrix.mod} не совпадает с gradle.properties (${version})`);
@@ -56,7 +60,7 @@ if (require.main === module) {
   const problems = checkArtifacts();
   if (problems.length) {
     for (const p of problems) console.error(`Orange Visuals: ${p}`);
-    console.error('Run npm run build:mod with JDK 21 and Gradle 8.8 before packaging.');
+    console.error('Run npm run build:mod with JDK 21 and Gradle 8.14 before packaging.');
     process.exitCode = 1;
   }
 }
