@@ -296,7 +296,7 @@ public final class Minimap {
     private static void ensureMask(int d, Theme theme) {
         if (mask != null && maskSize == d && maskTheme == theme.accent) return;
         maskTheme = theme.accent;
-//#if mc1215
+//#if mc124
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(d, d, false);
 //#else
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(d, d, true);
@@ -316,7 +316,7 @@ public final class Minimap {
                     if (dist > r) c = panelAbgr;
                     else if (dist > r - 1.5) c = accentAbgr;
                     else c = 0;
-//#if mc1215
+//#if mc124
                     img.setPixelABGR(xx, yy, c);
 //#else
                     img.setColor(xx, yy, c);

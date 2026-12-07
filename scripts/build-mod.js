@@ -48,10 +48,9 @@ function targetProps(t) {
     fabric_version: props.fabric_version || base.fabric_version,
     release: props.release || base.release || '21',
     legacy: props.legacy || 'false',
-    // Loom у каждой эпохи свой: 1.21.1/1.21.4 — 1.7.4 (Gradle 8.8), 1.21.5 — 1.10.1 (Gradle 8.12).
-    loom_version: props.loom_version || base.loom_version || '1.7.4',
-    // Версия API мира/текстур: 1.21.5 перешла на getPixel/setPixelABGR и GuiRenderState.
-    mc1215: props.mc1215 || 'false',
+    // API мира/текстур: с 1.21.4 NativeImage отдаёт getPixel/setPixelABGR,
+    // а drawTexture принимает фабрику слоя. В коде такие места помечены //#if mc124.
+    mc124: props.mc124 || 'false',
   };
 }
 

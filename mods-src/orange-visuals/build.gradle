@@ -1,7 +1,6 @@
 plugins {
-    // Версия Loom приходит из settings.gradle (-Ploom_version, ставит scripts/build-mod.js):
-    // 1.21.1/1.21.4 собираются на 1.7.4, 1.21.5 требует минимум 1.10.
-    id 'fabric-loom'
+    // Loom 1.7.4 + Gradle 8.8: проверенная связка для 1.21.1 и 1.21.4 (стек DrawContext).
+    id 'fabric-loom' version '1.7.4'
     id 'maven-publish'
 }
 
@@ -12,10 +11,10 @@ group = project.maven_group
 def legacy = (project.findProperty('legacy') ?: 'false').toString() == 'true'
 // Java 17 нужна для 1.20.1: Loom 1.7 отвергает class-файлы версии 21 при старых MC.
 def javaRelease = (project.findProperty('release') ?: '21').toInteger()
-// 1.21.5 перевёл NativeImage/DrawContext на новый API (getPixel/setPixelABGR,
-// drawTexture с Function<Identifier, RenderLayer>): в коде такие места помечены
-// маркером mc1215, и нужный вариант включается препроцессором.
-def mc1215 = (project.findProperty('mc1215') ?: 'false').toString() == 'true'
+// С 1.21.4 NativeImage отдаёт getPixel/setPixelABGR, а drawTexture принимает
+// фабрику слоя. Такие места помечены в коде //#if mc124 / //#else / //#endif,
+// и препроцессор оставляет ветку, подходящую собираемой версии.
+def mc124 = (project.findProperty('mc124') ?: 'false').toString() == 'true'
 
 base {
     archivesName = project.archives_base_name
@@ -83,11 +82,11 @@ processResources {
 }
 
 // Мини-препроцессор для двух вариантов API: файлы .java обрабатываются до javac,
-// строки с //#if mc1215 / //#if !mc1215 оставляют только подходящую ветку.
+// строки с //#if mc124 / //#if !mc124 оставляют только подходящую ветку.
 tasks.register('preprocessSources') {
     def srcDir = file('src/main/java')
     def outDir = file("$buildDir/preprocessed/src/main/java")
-    def useNew = mc1215
+    def useNew = mc124
     inputs.dir(srcDir)
     inputs.property('useNew', useNew)
     outputs.dir(outDir)

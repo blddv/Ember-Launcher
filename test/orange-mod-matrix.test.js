@@ -32,13 +32,15 @@ test('every build target has its own version profile with Yarn and Fabric API', 
 test('mod covers every 1.21.x version that still uses the DrawContext stack', () => {
   // 1.21.1–1.21.5 рисуют HUD через DrawContext, поэтому один и тот же слой
   // собирается под каждую из них — это и есть «мод для больших версий».
-  for (const id of ['1.21.5', '1.21.4', '1.21.1']) {
+  for (const id of ['1.21.4', '1.21.1']) {
     assert.deepEqual(modBuilds.supportFor('fabric', id), { ok: true, build: `orange-visuals-fabric-${id}.jar` }, id);
   }
+  // 1.21.5: новый API текстур, профиль готов, но сборка ещё не проверена
+  assert.equal(modBuilds.supportFor('fabric', '1.21.5').ok, false);
   // 1.21.6+ перешли на GuiRenderState: честно сообщаем причину, а не молчим
   const newer = modBuilds.supportFor('fabric', '1.21.8');
   assert.equal(newer.ok, false);
-  assert.match(newer.reason, /GuiRenderState|не собран/);
+  assert.match(newer.reason, /не собран/);
   // 1.20.x ждут отдельного legacy-слоя
   assert.equal(modBuilds.supportFor('fabric', '1.20.1').ok, false);
   // Остальные загрузчики объясняют причину
@@ -47,15 +49,15 @@ test('mod covers every 1.21.x version that still uses the DrawContext stack', ()
   const other = modBuilds.supportFor('fabric', '1.19.4');
   assert.equal(other.ok, false);
   assert.match(other.reason, /не собран/);
-  assert.match(other.reason, /1\.21\.5/);
+  assert.match(other.reason, /1\.21\.4/);
 });
 
 test('every supported target keeps the mod dependency range of its own version line', () => {
   // fabric.mod.json основного слоя должен пускать 1.21.x целиком: иначе jar
-  // соберётся под 1.21.5, но Fabric откажется его грузить.
+  // соберётся под 1.21.4, но Fabric откажется его грузить.
   const meta = JSON.parse(read('mods-src/orange-visuals/src/main/resources/fabric.mod.json'));
   assert.match(meta.depends.minecraft, />=1\.21\.1 <1\.21\.12/);
-  for (const id of ['1.21.5', '1.21.4', '1.21.1']) {
+  for (const id of ['1.21.4', '1.21.1']) {
     assert.ok(modBuilds.builds()['fabric:' + id], `${id} must be in the launcher build map`);
   }
 });
