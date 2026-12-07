@@ -48,9 +48,10 @@ function targetProps(t) {
     fabric_version: props.fabric_version || base.fabric_version,
     release: props.release || base.release || '21',
     legacy: props.legacy || 'false',
-    // API мира/текстур: с 1.21.4 NativeImage отдаёт getPixel/setPixelABGR,
-    // а drawTexture принимает фабрику слоя. В коде такие места помечены //#if mc124.
+    // API текстур менялся дважды: 1.21.4 (ARGB-цвета и drawTexture со слоем)
+    // и 1.21.5 (setPixel/getPixel). В коде такие места помечены //#if mc124 / mc125.
     mc124: props.mc124 || 'false',
+    mc125: props.mc125 || 'false',
   };
 }
 

@@ -47,11 +47,21 @@ public final class GameDrawModernCompat implements GameDraw<DrawContext> {
     public void texture(DrawContext ctx, Object texture, int x, int y, int dw, int dh,
                         int u, int v, int uvW, int uvH, int texW, int texH) {
         if (!(texture instanceof Identifier id)) return;
+//#if mc125
+        // 1.21.5: фабрика слоя обязательна, а размеры задаются матрицами.
         ctx.getMatrices().push();
         ctx.getMatrices().translate(x, y, 0);
         ctx.getMatrices().scale((float) dw / uvW, (float) dh / uvH, 1f);
-        ctx.drawTexture(id, 0, 0, u, v, uvW, uvH, texW, texH);
+        ctx.drawTexture((Function<Identifier, RenderLayer>) RenderLayer::getGuiTextured, id, 0, 0, u, v, uvW, uvH, texW, texH);
         ctx.getMatrices().pop();
+//#else
+//#if mc124
+        ctx.drawTexture((Function<Identifier, RenderLayer>) RenderLayer::getGuiTextured,
+                id, x, y, dw, dh, u, v, uvW, uvH, texW, texH);
+//#else
+        ctx.drawTexture(id, x, y, dw, dh, u, v, uvW, uvH, texW, texH);
+//#endif
+//#endif
     }
 
     @Override

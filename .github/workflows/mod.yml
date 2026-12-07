@@ -14,13 +14,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     # Один jar на версию Minecraft: матрица CI повторяет versions/targets.json.
-    # Поддерживаемые цели — 1.21.1 и 1.21.4: у них общий стек DrawContext и Loom 1.7.4.
-    # Профили 1.20.x, 1.21.5 и 1.21.6+ лежат в versions/ и ждут своего слоя совместимости.
+    # Поддерживаемые цели — 1.21.1, 1.21.4 и 1.21.5: общий стек HUD, один Loom 1.10.1.
+    # Профили 1.20.x и 1.21.6+ лежат в versions/ и ждут своего слоя совместимости.
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        target: ['1.21.4', '1.21.1']
+        target: ['1.21.5', '1.21.4', '1.21.1']
     name: Minecraft ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.8'
+          gradle-version: '8.14'
       - name: Build Orange Visuals for Minecraft ${{ matrix.target }}
         shell: bash
         env:

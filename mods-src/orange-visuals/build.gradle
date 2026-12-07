@@ -1,6 +1,6 @@
 plugins {
-    // Loom 1.7.4 + Gradle 8.8: проверенная связка для 1.21.1 и 1.21.4 (стек DrawContext).
-    id 'fabric-loom' version '1.7.4'
+    // Loom 1.10.1 + Gradle 8.14: один Loom на все поддерживаемые версии (1.21.1–1.21.5).
+    id 'fabric-loom' version '1.10.1'
     id 'maven-publish'
 }
 
@@ -11,10 +11,15 @@ group = project.maven_group
 def legacy = (project.findProperty('legacy') ?: 'false').toString() == 'true'
 // Java 17 нужна для 1.20.1: Loom 1.7 отвергает class-файлы версии 21 при старых MC.
 def javaRelease = (project.findProperty('release') ?: '21').toInteger()
-// С 1.21.4 NativeImage отдаёт getPixel/setPixelABGR, а drawTexture принимает
-// фабрику слоя. Такие места помечены в коде //#if mc124 / //#else / //#endif,
+// API текстур менялся дважды: в 1.21.4 цвета пикселей стали ARGB
+// (setColorArgb/getColorArgb), в 1.21.5 — упакованные пиксели (setPixel/getPixel)
+// и drawTexture с фабрикой слоя. Такие места помечены в коде //#if mc124 / mc125,
 // и препроцессор оставляет ветку, подходящую собираемой версии.
-def mc124 = (project.findProperty('mc124') ?: 'false').toString() == 'true'
+def flags = [
+    mc124: (project.findProperty('mc124') ?: 'false').toString() == 'true',
+    mc125: (project.findProperty('mc125') ?: 'false').toString() == 'true',
+]
+println "Orange Visuals: Minecraft ${project.minecraft_version}, ветки ${flags.findAll { it.value }*.key ?: ['default']}"
 
 base {
     archivesName = project.archives_base_name
@@ -82,11 +87,11 @@ processResources {
 }
 
 // Мини-препроцессор для двух вариантов API: файлы .java обрабатываются до javac,
-// строки с //#if mc124 / //#if !mc124 оставляют только подходящую ветку.
+// строки с //#if mc124 / //#if mc125 / //#if !mc124 оставляют только подходящую ветку.
 tasks.register('preprocessSources') {
     def srcDir = file('src/main/java')
     def outDir = file("$buildDir/preprocessed/src/main/java")
-    def useNew = mc124
+    def useNew = flags
     inputs.dir(srcDir)
     inputs.property('useNew', useNew)
     outputs.dir(outDir)
@@ -104,7 +109,8 @@ tasks.register('preprocessSources') {
                 def e = line =~ /^\s*\/\/#else\s*$/
                 def n = line =~ /^\s*\/\/#endif\s*$/
                 if (m.matches()) {
-                    def value = (m[0][1] == '!') ? !useNew : useNew
+                    def flag = useNew[m[0][2]] == true
+                    def value = (m[0][1] == '!') ? !flag : flag
                     stack.add([parent: keep, value: value])
                     keep = keep && value
                 } else if (e.matches() && stack) {

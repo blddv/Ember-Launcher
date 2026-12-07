@@ -296,7 +296,7 @@ public final class Minimap {
     private static void ensureMask(int d, Theme theme) {
         if (mask != null && maskSize == d && maskTheme == theme.accent) return;
         maskTheme = theme.accent;
-//#if mc124
+//#if mc125
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(d, d, false);
 //#else
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(d, d, true);
@@ -304,8 +304,14 @@ public final class Minimap {
         fresh.setFilter(false, false);
         NativeImage img = fresh.getImage();
         if (img != null) {
+//#if mc125
+            // 1.21.5 принимает упакованный ARGB: перестановка каналов не нужна.
+            int panelAbgr = theme.panel(0.9);
+            int accentAbgr = theme.accent;
+//#else
             int panelAbgr = abgr(theme.panel(0.9));
             int accentAbgr = abgr(theme.accent);
+//#endif
             double r = d / 2.0;
             for (int yy = 0; yy < d; yy++) {
                 for (int xx = 0; xx < d; xx++) {
@@ -316,10 +322,14 @@ public final class Minimap {
                     if (dist > r) c = panelAbgr;
                     else if (dist > r - 1.5) c = accentAbgr;
                     else c = 0;
+//#if mc125
+                    img.setPixel(xx, yy, c);
+//#else
 //#if mc124
-                    img.setPixelABGR(xx, yy, c);
+                    img.setColorArgb(xx, yy, c);
 //#else
                     img.setColor(xx, yy, c);
+//#endif
 //#endif
                 }
             }
