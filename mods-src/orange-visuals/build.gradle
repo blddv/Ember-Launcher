@@ -131,7 +131,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 java {
-    withSourcesJar()
+    // без withSourcesJar: исходники генерируются препроцессором, отдельный jar не нужен
     sourceCompatibility = JavaVersion.toVersion(javaRelease)
     targetCompatibility = JavaVersion.toVersion(javaRelease)
 }
