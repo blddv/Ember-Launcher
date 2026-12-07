@@ -1,17 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": "Один проект Vercel на две роли: мини-сайт со счётчиками и формой обращений (site/index.html) и серверные функции /api/*. Релей меток — /api/presence, для него сайт не нужен.",
-  "builds": [
-    { "src": "api/*.js", "use": "@vercel/node" },
-    { "src": "site/api/*.js", "use": "@vercel/node" },
-    { "src": "site/**", "use": "@vercel/static" }
-  ],
-  "routes": [
-    { "src": "/api/presence", "dest": "/site/api/presence.js" },
-    { "src": "/api/stats", "dest": "/api/stats.js" },
-    { "src": "/api/heartbeat", "methods": ["POST"], "dest": "/api/heartbeat.js" },
-    { "src": "/api/reports", "dest": "/api/reports.js" },
-    { "src": "/", "dest": "/site/index.html" },
-    { "src": "/(.*)", "dest": "/site/$1" }
+  "//": "Один проект на две роли: страница мини-сайта (счётчики и обращения) и функции /api/*, включая релей меток /api/presence.",
+  "outputDirectory": "dist",
+  "buildCommand": "node scripts/build-site.js",
+  "installCommand": "echo no-install",
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

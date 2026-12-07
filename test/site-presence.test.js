@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const relay = require('../site/api/presence');
+const relay = require('../api/presence');
 
 // Релей меток для проекта с сайтом: без Redis работает на памяти контейнера,
 // с Redis (Vercel KV / Upstash) — общий для всех экземпляров функции.
