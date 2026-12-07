@@ -4,7 +4,7 @@
   "targets": [
     { "id": "1.21.11", "loader": "fabric", "minecraft": "1.21.11", "supported": false, "note": "1.21.6+ перешли на GuiRenderState: нужен Loom 1.14 и Gradle 9, профиль готов" },
     { "id": "1.21.8", "loader": "fabric", "minecraft": "1.21.8", "supported": false, "note": "1.21.6+ перешли на GuiRenderState: нужен Loom 1.14 и Gradle 9, профиль готов" },
-    { "id": "1.21.5", "loader": "fabric", "minecraft": "1.21.5", "supported": true },
+    { "id": "1.21.5", "loader": "fabric", "minecraft": "1.21.5", "supported": false, "note": "в 1.21.5 сменились NativeImage и drawTexture: нужен Loom 1.11+ и проверка в игре" },
     { "id": "1.21.4", "loader": "fabric", "minecraft": "1.21.4", "supported": true },
     { "id": "1.21.1", "loader": "fabric", "minecraft": "1.21.1", "supported": true },
     { "id": "1.20.6", "loader": "fabric", "minecraft": "1.20.6", "supported": false, "legacy": true, "note": "в 1.20.x другая отрисовка мира: нужен отдельный слой без миникарты" },
