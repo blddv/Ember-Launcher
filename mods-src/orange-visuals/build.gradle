@@ -1,8 +1,7 @@
 plugins {
-    // Loom 1.7.4 + Gradle 8.x: собирает весь 1.21.x со стеком DrawContext (до 1.21.6).
-    // Для 1.21.6+ (GuiRenderState) нужен Loom 1.14 и Gradle 9 — это отдельная задача,
-    // такие цели в versions/targets.json помечены supported=false.
-    id 'fabric-loom' version '1.7.4'
+    // Версия Loom приходит из settings.gradle (-Ploom_version, ставит scripts/build-mod.js):
+    // 1.21.1/1.21.4 собираются на 1.7.4, 1.21.5 требует минимум 1.10.
+    id 'fabric-loom'
     id 'maven-publish'
 }
 

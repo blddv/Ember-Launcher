@@ -48,6 +48,8 @@ function targetProps(t) {
     fabric_version: props.fabric_version || base.fabric_version,
     release: props.release || base.release || '21',
     legacy: props.legacy || 'false',
+    // Loom у каждой эпохи свой: 1.21.1/1.21.4 — 1.7.4 (Gradle 8.8), 1.21.5 — 1.10.1 (Gradle 8.12).
+    loom_version: props.loom_version || base.loom_version || '1.7.4',
   };
 }
 

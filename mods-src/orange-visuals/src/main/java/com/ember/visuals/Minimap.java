@@ -312,7 +312,7 @@ public final class Minimap {
                     if (dist > r) c = panelAbgr;
                     else if (dist > r - 1.5) c = accentAbgr;
                     else c = 0;
-                    img.setPixelABGR(xx, yy, c);
+                    img.setColor(xx, yy, c);
                 }
             }
         }
