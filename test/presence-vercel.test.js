@@ -58,8 +58,10 @@ test('vercel config keeps the relay function separate from the site pages', () =
   const dests = config.builds.map(b => b.src);
   assert.ok(dests.includes('api/*.js'));
   assert.ok(dests.includes('site/**'));
-  const presence = config.routes.find(r => r.src === '/api/presence' && r.methods.includes('POST'));
-  assert.equal(presence.dest, '/api/presence.js');
+  // Адрес релея не менялся, но реализация переехала: общая память экземпляров через Redis.
+  const presence = config.routes.find(r => r.src === '/api/presence');
+  assert.equal(presence.dest, '/site/api/presence.js');
+  assert.ok(dests.includes('site/api/*.js'));
   // Корень отдаёт страницу мини-сайта, а не функцию релея.
   assert.equal(config.routes.find(r => r.src === '/').dest, '/site/index.html');
   assert.ok(config.routes.some(r => r.src === '/api/stats' && r.dest === '/api/stats.js'));
