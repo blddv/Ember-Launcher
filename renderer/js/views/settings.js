@@ -13,6 +13,7 @@ EMB.views.settings = function viewSettings() {
   const version = EMB.state.info && EMB.state.info.bundledModVersion || '';
   const parts = version.split('.').map(Number);
   const presenceAvailable = parts.length >= 2 && (parts[0] > 1 || (parts[0] === 1 && parts[1] >= 7));
+  const usageOn = !!(s.usage && s.usage.telemetry === true);
   const OV_THEMES = [['ember', 'EMBER'], ['midnight', 'Полночь'], ['mint', 'Мята'], ['mono', 'Моно']];
   const ovToggle = (id, label, checked) => `
     <label class="ov-toggle"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}><span class="box"></span><span>${label}</span></label>`;
@@ -236,6 +237,14 @@ EMB.views.settings = function viewSettings() {
               <div class="hint">${t('Добровольно: отправляются UUID и хеш адреса сервера. Оба игрока указывают один сервис. Метка «[EMBER]» у ника значит только то, что у игрока тоже EMBER, — это не подтверждение личности. Изменения — со следующего запуска игры.')}</div>
             </div>
             <div class="hint" style="margin-top:8px">${t('Серверная часть — эта же папка репозитория: на Vercel корень проекта отдаёт функцию /api/presence, страниц у неё нет. Укажите полный адрес функции.')}</div>
+
+            <div class="ov-title" style="margin-top:16px">${t('Статистика и обращения')}</div>
+            ${ovToggle('ov-usage', t('Отправлять статистику'), usageOn)}
+            <div class="hint">${t('Раз в две минуты уходит только случайный идентификатор установки и флаги «играю» и «Orange Visuals включён» — на сайт со счётчиками. Никаких аккаунтов, UUID и серверов. По умолчанию выключено.')}</div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn" data-act="open-stats-site">${EMB.icon('ext')} ${t('Открыть сайт и написать об ошибке')}</button>
+            </div>
+            <div class="hint">${t('Там же форма обращений: ответ администратора появится в списке и исчезнет через двое суток после ответа.')}</div>
           </div>
         </div>
       </div>

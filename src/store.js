@@ -26,6 +26,10 @@ const DEFAULTS = {
   accounts: [],
   selectedAccount: null,
   clientToken: '',
+  // Статистика на мини-сайте: добровольный сигнал «лаунчер работает».
+  // Уходят только случайный идентификатор установки и флаги «играю»/«мод».
+  usage: { telemetry: false },
+  usageId: '',
   // Сборки
   selectedInstance: null,
   instances: [],            // { id, name, version, loader, loaderVersion, createdAt, playMs, lastPlayed }

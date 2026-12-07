@@ -400,6 +400,7 @@ EMB.onClick = async function onClick(e) {
       }
       case 'go-settings': return EMB.setView('settings');
       case 'open-cf-keys': return window.ember.openUrl('https://console.curseforge.com/');
+      case 'open-stats-site': return window.ember.usage.openSite();
       case 'go-account': return EMB.setView('account');
       case 'open-ely-reg': return window.ember.openUrl('https://ely.by/register');
       case 'open-tg': return window.ember.openUrl('https://t.me/EmberLauncher');

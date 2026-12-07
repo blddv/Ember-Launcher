@@ -71,6 +71,8 @@ EMB.actions.saveSettings = async function saveSettings() {
     curseforgeKey: EMB.$('#cfkey').value.trim(),
     githubToken: EMB.$('#ghtoken').value.trim(),
     rustPlayerName: (EMB.$('#rustname').value.trim() || '').slice(0, 16),
+    // Статистика на мини-сайте: только случайный id установки и флаги.
+    usage: { telemetry: EMB.$('#ov-usage').checked },
     language: EMB.$('#lang').value,
     perf: {
       preset: EMB.currentPreset(),

@@ -51,6 +51,8 @@ function registerAppIpc() {
     const safePatch = editableSettings(patch);
     store.patch(safePatch);
     if (safePatch.language) i18n.setLang(safePatch.language);
+    // Тумблер статистики переключаем сразу, без перезапуска лаунчера.
+    if (safePatch.usage) require('./usage').refresh();
     return publicSettings(store.get(), store.activeAccount());
   });
 

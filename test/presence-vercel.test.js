@@ -52,11 +52,17 @@ test('serverless relay serves no pages and rejects bad requests', async () => {
   assert.equal((await invoke({ body: 'x'.repeat(4096) })).status, 413);
 });
 
-test('vercel config deploys only the function, never a site', () => {
+test('vercel config keeps the relay function separate from the site pages', () => {
   const fs = require('node:fs');
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
-  assert.equal(config.builds[0].src, 'api/**/*.js');
-  // Корень не должен отдавать страницу: всё уходит в функцию, а она на GET отвечает 404.
-  const fallback = config.routes.find(r => r.src === '/(.*)');
-  assert.equal(fallback.dest, '/api/presence.js');
+  const dests = config.builds.map(b => b.src);
+  assert.ok(dests.includes('api/*.js'));
+  assert.ok(dests.includes('site/**'));
+  const presence = config.routes.find(r => r.src === '/api/presence' && r.methods.includes('POST'));
+  assert.equal(presence.dest, '/api/presence.js');
+  // Корень отдаёт страницу мини-сайта, а не функцию релея.
+  assert.equal(config.routes.find(r => r.src === '/').dest, '/site/index.html');
+  assert.ok(config.routes.some(r => r.src === '/api/stats' && r.dest === '/api/stats.js'));
+  assert.ok(config.routes.some(r => r.src === '/api/heartbeat' && r.dest === '/api/heartbeat.js'));
+  assert.ok(config.routes.some(r => r.src === '/api/reports' && r.dest === '/api/reports.js'));
 });
