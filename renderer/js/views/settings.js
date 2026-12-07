@@ -232,7 +232,7 @@ EMB.views.settings = function viewSettings() {
             <div class="ov-title" style="margin-top:16px">${t('Метки игроков EMBER')}</div>
             ${ovToggle('ov-presence', t('Включить метки'), ov.presenceEnabled)}
             <div class="field" style="margin-top:10px"><label>${t('HTTPS-адрес сервиса')}</label>
-              <input class="input" id="ov-presence-url" placeholder="https://example.org/v1/presence" value="${EMB.esc(ov.presenceUrl || '')}" spellcheck="false">
+              <input class="input" id="ov-presence-url" placeholder="https://ember-service.vercel.app/api/presence" value="${EMB.esc(ov.presenceUrl || '')}" spellcheck="false">
               <div class="hint">${t('На Vercel нужен адрес вида https://проект.vercel.app/api/presence: релей — это функция, а не сайт.')}</div>
               <div class="hint">${t('Добровольно: отправляются UUID и хеш адреса сервера. Оба игрока указывают один сервис. Метка «[EMBER]» у ника значит только то, что у игрока тоже EMBER, — это не подтверждение личности. Изменения — со следующего запуска игры.')}</div>
             </div>

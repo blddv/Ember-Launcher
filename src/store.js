@@ -43,7 +43,9 @@ const DEFAULTS = {
   orangeVisuals: {
     enabled: true,
     presenceEnabled: false, // добровольный значок «игрок тоже с EMBER» через внешний сервис
-    presenceUrl: '',        // HTTPS-адрес /v1/presence, задаётся пользователем
+    // Адрес сервиса меток: по умолчанию — функция проекта EMBER на Vercel,
+    // но можно указать свой сервер (…/v1/presence).
+    presenceUrl: 'https://ember-service.vercel.app/api/presence',
     menuKey: 344,           // GLFW-код клавиши меню: 344 — R SHIFT
     zoomKey: 67,            // GLFW-код клавиши зума: 67 — C
     customFov: false,

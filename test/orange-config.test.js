@@ -29,7 +29,8 @@ test.after(() => {
 
 test('presence defaults to off and updates the mod config without overwriting in-game settings', async () => {
   assert.equal(store.get('orangeVisuals').presenceEnabled, false);
-  assert.equal(store.get('orangeVisuals').presenceUrl, '');
+  // Адрес по умолчанию — функция проекта EMBER на Vercel; сама отправка выключена.
+  assert.equal(store.get('orangeVisuals').presenceUrl, 'https://ember-service.vercel.app/api/presence');
   const inst = { id: 'test-instance', loader: 'fabric', version: '1.21.1' };
   const gameDir = instances.getGameDir(inst);
   fs.mkdirSync(path.join(gameDir, 'mods'), { recursive: true });
