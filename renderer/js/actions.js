@@ -125,7 +125,7 @@ EMB.actions.saveSettings = async function saveSettings() {
       const site = new URL(patch.orangeVisuals.siteUrl);
       if (site.protocol !== 'https:' || site.username || site.password) throw new Error();
     } catch (_) {
-      return EMB.toast(t('Укажите HTTPS-адрес сайта, например https://ember-launcher.vercel.app'), 'err');
+      return EMB.toast(t('Укажите HTTPS-адрес сайта, например https://example.com'), 'err');
     }
   }
   if (patch.orangeVisuals.presenceEnabled) {

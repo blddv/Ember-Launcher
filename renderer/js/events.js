@@ -411,7 +411,7 @@ EMB.onClick = async function onClick(e) {
           if (url.protocol !== 'https:') throw new Error();
           return window.ember.openUrl(url.toString());
         } catch (_) {
-          return EMB.toast(t('Укажите HTTPS-адрес сайта, например https://ember-launcher.vercel.app'), 'err');
+          return EMB.toast(t('Укажите HTTPS-адрес сайта, например https://example.com'), 'err');
         }
       }
       case 'open-ds': return window.ember.openUrl('https://discord.gg/Wpr5kBxUM');

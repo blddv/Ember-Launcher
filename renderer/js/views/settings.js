@@ -236,7 +236,7 @@ EMB.views.settings = function viewSettings() {
             </div>
             <div class="field" style="margin-top:10px"><label>${t('Сайт EMBER (кнопка в игре)')}</label>
               <div class="row">
-                <input class="input grow" id="ov-site-url" placeholder="https://ember-launcher.vercel.app" value="${EMB.esc(ov.siteUrl || '')}" spellcheck="false">
+                <input class="input grow" id="ov-site-url" placeholder="https://blddv.github.io/Ember-Launcher/" value="${EMB.esc(ov.siteUrl || '')}" spellcheck="false">
                 <button class="btn" data-act="ov-open-site">${EMB.icon('ext')} ${t('Открыть')}</button>
               </div>
               <div class="hint">${t('Кнопка «Сайт» в меню мода и метка у ника ведут сюда. Только https.')}</div>

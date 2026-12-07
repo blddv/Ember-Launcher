@@ -17,7 +17,7 @@ public class Config {
     public boolean presenceEnabled = false;
     public String presenceUrl = "";
     // Кнопка «сайт EMBER» в меню и по клику на метку.
-    public String siteUrl = "https://ember-launcher.vercel.app";
+    public String siteUrl = "https://blddv.github.io/Ember-Launcher/";
 
     // HUD
     public boolean hudFps = true;
