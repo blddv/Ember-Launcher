@@ -1,9 +1,13 @@
 // Тесты автообновления: версия X.X.X + буква, подбор установщика, контрольные суммы.
 const test = require('node:test');
 const assert = require('node:assert');
+const os = require('node:os');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   parseVersion, compareVersions, isNewer,
   pickAsset, updateInfo, verifyChecksum, planInstall,
+  detectAppImage, assetFormat, debCommand, tarballTarget, installUpdate,
 } = require('../src/updater');
 
 const ASSETS = [
@@ -108,6 +112,83 @@ test('planInstall: план установки по платформе', () => {
   assert.strictEqual(planInstall({ platform: 'win32', fileName: 'x.exe' }).method, 'nsis');
   assert.strictEqual(planInstall({ platform: 'linux', appImagePath: '/opt/app.AppImage', fileName: 'x.AppImage' }).method, 'appimage');
   assert.strictEqual(planInstall({ platform: 'linux', appImagePath: '', fileName: 'x.AppImage' }).method, 'manual');
-  assert.strictEqual(planInstall({ platform: 'linux', appImagePath: '/opt/app.AppImage', fileName: 'x.deb' }).method, 'manual');
   assert.strictEqual(planInstall({ platform: 'darwin', fileName: 'x.dmg' }).method, 'manual');
+});
+
+test('PlanInstall: .deb без прав root не превращается в «установщик», с ними — ставится', () => {
+  const plain = planInstall({ platform: 'linux', fileName: 'EMBER-Launcher-2.2.4-B-linux-amd64.deb' });
+  assert.strictEqual(plain.method, 'manual');
+  assert.strictEqual(plain.auto, false);
+  const elevated = planInstall({ platform: 'linux', fileName: 'EMBER-Launcher-2.2.4-B-linux-amd64.deb', canElevate: true });
+  assert.strictEqual(elevated.method, 'deb');
+  assert.strictEqual(elevated.auto, true);
+});
+
+test('planInstall: tar.gz распаковывается, а не «открывается установщиком»', () => {
+  const p = planInstall({ platform: 'linux', fileName: 'EMBER-Launcher-2.2.4-B-linux-x64.tar.gz' });
+  assert.strictEqual(p.method, 'tarball');
+  assert.strictEqual(p.auto, true);
+  assert.match(p.label, /Распаковать/);
+});
+
+test('неизвестный формат на Linux: ручной режим, без обещания установки', () => {
+  const p = planInstall({ platform: 'linux', fileName: 'notes.txt' });
+  assert.strictEqual(p.format, 'unknown');
+  assert.strictEqual(p.method, 'manual');
+});
+
+test('assetFormat: форматы релизных файлов', () => {
+  assert.strictEqual(assetFormat('EMBER-Launcher-2.2.4-B-linux-x86_64.AppImage'), 'appimage');
+  assert.strictEqual(assetFormat('EMBER-Launcher-2.2.4-B-linux-amd64.deb'), 'deb');
+  assert.strictEqual(assetFormat('EMBER-Launcher-2.2.4-B-linux-x64.tar.gz'), 'tarball');
+  assert.strictEqual(assetFormat('EMBER.Launcher.Setup.2.2.4-B.exe'), 'exe');
+  assert.strictEqual(assetFormat('EMBER-Launcher-2.2.4-B-mac-arm64.dmg'), 'dmg');
+});
+
+test('detectAppImage: только существующий файл, без призрачных путей', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ember-appimage-'));
+  const image = path.join(dir, 'EMBER.AppImage');
+  fs.writeFileSync(image, 'x');
+  // APPIMAGE указывает на существующий файл
+  assert.strictEqual(detectAppImage({ env: { APPIMAGE: image }, execPath: '/usr/bin/electron', exists: fs.existsSync }), image);
+  // Переменная устарела / файл удалён — не возвращаем путь, иначе «установщик» несуществующий
+  assert.strictEqual(detectAppImage({ env: { APPIMAGE: path.join(dir, 'gone.AppImage') }, execPath: '/usr/bin/electron', exists: fs.existsSync }), '');
+  // Портативный запуск: процесс и есть AppImage
+  assert.strictEqual(detectAppImage({ env: {}, execPath: image, exists: fs.existsSync }), image);
+  // Обычная сборка (.deb / из исходников) — образа нет
+  assert.strictEqual(detectAppImage({ env: {}, execPath: '/usr/bin/electron', exists: fs.existsSync }), '');
+});
+
+test('debCommand: ставит через pkexec, без него требует SUDO_ASKPASS', () => {
+  const exists = p => p === '/usr/bin/pkexec' || p === '/usr/bin/apt-get';
+  const cmd = debCommand('/tmp/app.deb', { exists, env: {} });
+  assert.strictEqual(cmd.cmd, 'pkexec');
+  assert.deepStrictEqual(cmd.args, ['apt-get', 'install', '-y', '/tmp/app.deb']);
+  assert.strictEqual(debCommand('/tmp/app.deb', { exists: p => p === '/usr/bin/apt-get', env: {} }), null);
+  const sudo = debCommand('/tmp/app.deb', { exists: p => p === '/usr/bin/apt-get', env: { SUDO_ASKPASS: '/x' } });
+  assert.strictEqual(sudo.cmd, 'sudo');
+});
+
+test('installUpdate: AppImage заменяется с сохранением прав, без образа — честная ошибка', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ember-update-'));
+  const target = path.join(dir, 'EMBER.AppImage');
+  const file = path.join(dir, 'new.AppImage');
+  fs.writeFileSync(target, 'old');
+  fs.chmodSync(target, 0o755);
+  fs.writeFileSync(file, 'new');
+  assert.strictEqual(installUpdate({ platform: 'linux', appImagePath: target, assetName: 'x.AppImage' }, { file }).ok, true);
+  assert.strictEqual(fs.readFileSync(target, 'utf8'), 'new');
+  assert.ok(fs.statSync(target).mode & 0o100, 'иначе обновлённый AppImage не запустится');
+  // Образа нет (.deb/исходники): не делаем вид, что установка автоматическая
+  const none = installUpdate({ platform: 'linux', appImagePath: '', assetName: 'x.AppImage' }, { file });
+  assert.strictEqual(none.ok, true);
+  assert.strictEqual(none.method, 'manual');
+  assert.match(none.message, /AppImage/);
+  // Файл не скачан — ничего не запускаем
+  assert.strictEqual(installUpdate({ platform: 'win32', assetName: 'x.exe' }, { file: '' }).ok, false);
+});
+
+test('tarballTarget: имя новой папки из имени архива', () => {
+  const dest = tarballTarget('/tmp/EMBER-Launcher-2.2.4-B-linux-x64.tar.gz', { base: '/home/user/.local/opt' });
+  assert.strictEqual(dest, '/home/user/.local/opt/EMBER-Launcher-2.2.4-B-linux-x64');
 });

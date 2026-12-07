@@ -10,7 +10,8 @@
 //      файла, остальное — открытие установщика для ручной установки.
 const path = require('path');
 const fs = require('fs');
-const { spawn } = require('child_process');
+const os = require('os');
+const { spawn, spawnSync } = require('child_process');
 const { dirs } = require('./paths');
 const { fetchJson, fetchBuffer, downloadFile, fileSha256 } = require('./http');
 
@@ -61,6 +62,10 @@ function archAliases(arch) {
 //   mac:   EMBER-Launcher-2.2.4-B-mac-{x64|arm64}.{dmg|zip}
 // Приоритет форматов: Windows — exe; Linux — AppImage, затем deb, затем tar.gz;
 // macOS — dmg, затем zip.
+//
+// .deb и .tar.gz — НЕ установщики: их нельзя «открыть» двойным кликом и молча
+// установить. Раньше на Linux без AppImage выбирался и открывался системой
+// именно .deb — отсюда «хочет открыть несуществующий установщик».
 function pickAsset(assets, platform = process.platform, arch = process.arch) {
   if (!Array.isArray(assets)) return null;
   const aliases = archAliases(arch);
@@ -80,6 +85,33 @@ function pickAsset(assets, platform = process.platform, arch = process.arch) {
     if (found) return found;
   }
   return null;
+}
+
+/* ================= Linux: AppImage, deb, tar.gz ================= */
+
+// Запущен ли лаунчер как AppImage: нужна не только переменная окружения, но и
+// реальный файл. Возвращаем '' , если образа нет: подставлять несуществующий
+// путь нельзя — иначе обновление пытается «заменить» файл, которого нет.
+function detectAppImage({ env = process.env, execPath = process.execPath, exists = fs.existsSync } = {}) {
+  const direct = String(env.APPIMAGE || '').trim();
+  if (direct && exists(direct)) return direct;
+  // Портативный запуск: сам процесс и есть AppImage
+  const exec = String(execPath || '');
+  if (/\.appimage$/i.test(exec) && exists(exec)) return exec;
+  // squashfs-окружение без APPIMAGE: путь к образу не восстановить, replace невозможен
+  return '';
+}
+
+// Формат файла обновления по имени.
+function assetFormat(fileName) {
+  const n = String(fileName || '').toLowerCase();
+  if (n.endsWith('.appimage')) return 'appimage';
+  if (n.endsWith('.deb')) return 'deb';
+  if (n.endsWith('.tar.gz') || n.endsWith('.tgz')) return 'tarball';
+  if (n.endsWith('.exe')) return 'exe';
+  if (n.endsWith('.dmg')) return 'dmg';
+  if (n.endsWith('.zip')) return 'zip';
+  return 'unknown';
 }
 
 // Информация об обновлении на основе ответа GitHub.
@@ -136,10 +168,11 @@ async function checkForUpdate(currentVersion, { token, platform = process.platfo
 }
 
 // Скачивание установщика в tmp. Проверка суммы — если текст SHA256SUMS.txt передан.
-async function downloadUpdate(asset, { checksums, onProgress } = {}) {
+async function downloadUpdate(asset, { checksums, onProgress, dir = dirs.tmp } = {}) {
   if (!asset || !asset.url) throw new Error('Не указан файл обновления');
   const name = path.basename(asset.name || '');
-  const dest = path.join(dirs.tmp, `ember-update-${name}`);
+  fs.mkdirSync(dir, { recursive: true });
+  const dest = path.join(dir, `ember-update-${name}`);
   await downloadFile(asset.url, dest, { onProgress });
   if (checksums) {
     const want = verifyChecksum(checksums, name);
@@ -157,34 +190,117 @@ async function downloadUpdate(asset, { checksums, onProgress } = {}) {
 /* ================= План установки ================= */
 
 // Что делать с скачанным файлом на этой платформе:
-//   nsis    — Windows: запустить тихий NSIS-установщик
-//   appimage — Linux: заменить текущий AppImage (AppImage-путь передаётся из main)
-//   manual  — открыть установщик системой (deb, dmg, zip и т.п.)
-function planInstall({ platform = process.platform, appImagePath = process.env.APPIMAGE || '', fileName = '' } = {}) {
-  if (platform === 'win32' && /\.exe$/i.test(fileName || '')) {
-    return { method: 'nsis', label: 'Тихая установка и перезапуск' };
+//   nsis     — Windows: запустить тихий NSIS-установщик
+//   appimage — Linux: заменить текущий AppImage новым файлом
+//   deb      — Linux: отдать пакет системному установщику (pkexec apt/dpkg или Software Center)
+//   tarball  — Linux: распаковать в отдельную папку рядом с установкой (без root)
+//   manual   — показать файл в проводнике и открыть страницу релиза
+//
+// «Открыть установщик» допустимо только для форматов, которые система умеет
+// устанавливать сама: exe, dmg и (с оговорками) deb. Для AppImage и tar.gz такого
+// действия нет — там нужна замена файла или распаковка, иначе пользователь видит
+// диалог «чем открыть?» и решает, что установщик не существует.
+function planInstall({ platform = process.platform, appImagePath = '', fileName = '', canElevate = false } = {}) {
+  const format = assetFormat(fileName);
+  if (platform === 'win32') {
+    return format === 'exe'
+      ? { method: 'nsis', format, auto: true, label: 'Тихая установка и перезапуск' }
+      : { method: 'manual', format, auto: false, label: 'Открыть страницу релиза' };
   }
-  if (platform === 'linux' && appImagePath && /\.appimage$/i.test(fileName || '')) {
-    return { method: 'appimage', label: 'Замена AppImage и перезапуск' };
+  if (platform === 'linux') {
+    if (format === 'appimage') {
+      return appImagePath
+        ? { method: 'appimage', format, auto: true, label: 'Заменить AppImage и перезапустить' }
+        : { method: 'manual', format, auto: false,
+            label: 'Скачано: замените файл лаунчера вручную (лаунчер запущен не из AppImage)' };
+    }
+    if (format === 'deb') {
+      return canElevate
+        ? { method: 'deb', format, auto: true, label: 'Установить пакет .deb и перезапустить' }
+        : { method: 'manual', format, auto: false, label: 'Открыть пакет .deb в установщике системы' };
+    }
+    if (format === 'tarball') {
+      return { method: 'tarball', format, auto: true, label: 'Распаковать новую версию рядом с текущей' };
+    }
+    return { method: 'manual', format, auto: false, label: 'Открыть файл обновления' };
   }
-  return { method: 'manual', label: 'Открыть установщик для установки' };
+  if (platform === 'darwin') {
+    return format === 'dmg'
+      ? { method: 'manual', format, auto: false, label: 'Открыть .dmg и перетащить приложение в Applications' }
+      : { method: 'manual', format, auto: false, label: 'Открыть архив обновления' };
+  }
+  return { method: 'manual', format, auto: false, label: 'Открыть файл обновления' };
+}
+
+// Есть ли чем запустить менеджер пакетов с правами root (pkexec/sudo).
+function canElevate({ platform = process.platform, env = process.env, exists = fs.existsSync } = {}) {
+  if (platform !== 'linux') return false;
+  return ['/usr/bin/pkexec', '/usr/local/bin/pkexec'].some(p => exists(p))
+    || !!env.SUDO_ASKPASS;
+}
+
+// Команда установки .deb: pkexec (графический запрос пароля) или sudo -A.
+function debCommand(file, { exists = fs.existsSync, env = process.env } = {}) {
+  const deb = String(file || '');
+  if (!deb) return null;
+  if (exists('/usr/bin/pkexec')) return { cmd: 'pkexec', args: ['apt-get', 'install', '-y', deb] };
+  if (exists('/usr/bin/apt-get') && env.SUDO_ASKPASS) {
+    return { cmd: 'sudo', args: ['-A', 'apt-get', 'install', '-y', deb] };
+  }
+  return null;
+}
+
+// Куда распаковать tar.gz: «<папка лаунчера>-<версия>», данные пользователя
+// (сборки, аккаунты) лежат отдельно и не теряются.
+function tarballTarget(file, { platform = process.platform, env = process.env, base = '' } = {}) {
+  const name = path.basename(String(file || ''), '.tar.gz').replace(/\.tgz$/i, '');
+  const dir = base || (platform === 'darwin' ? os.homedir() : path.join(os.homedir(), '.local', 'opt'));
+  return path.join(dir, name);
 }
 
 // Выполнить установку. Побочные эффекты (перезапуск, открытие) — в main-процессе.
-function installUpdate({ platform = process.platform, appImagePath = process.env.APPIMAGE || '', assetName = '' }, { file } = {}) {
-  const plan = planInstall({ platform, appImagePath, fileName: assetName });
+function installUpdate({ platform = process.platform, appImagePath = '', assetName = '', canElevate: elevate = false }, { file } = {}) {
+  const plan = planInstall({ platform, appImagePath, fileName: assetName, canElevate: elevate });
+  if (!file) return { ok: false, method: plan.method, message: 'Файл обновления не скачан' };
   if (plan.method === 'nsis') {
-    // /S — тихий режим NSIS;detached — установщик продолжает работать после выхода лаунчера
+    // /S — тихий режим NSIS; detached — установщик продолжает работать после выхода лаунчера
     const p = spawn(file, ['/S'], { detached: true, stdio: 'ignore' });
     p.on('error', () => {});
     p.unref();
-    return { ok: true, method: 'nsis', message: 'Установка запущена — лаунчер завершается' };
+    return { ok: true, method: 'nsis', restart: true, message: 'Установка запущена — лаунчер завершается' };
   }
   if (plan.method === 'appimage') {
-    fs.copyFileSync(file, appImagePath);
-    return { ok: true, method: 'appimage', message: 'AppImage обновлён — перезапускаю лаунчер' };
+    if (!appImagePath) return { ok: false, method: plan.method, message: plan.label };
+    try {
+      const mode = fs.statSync(appImagePath).mode;
+      fs.copyFileSync(file, appImagePath);
+      fs.chmodSync(appImagePath, mode | 0o111);
+    } catch (e) {
+      return { ok: false, method: plan.method, message: `Не удалось заменить AppImage: ${e.message}` };
+    }
+    return { ok: true, method: 'appimage', restart: true, message: 'AppImage обновлён — перезапускаю лаунчер' };
   }
-  return { ok: true, method: 'manual', message: 'Открыл установщик — установите обновление вручную' };
+  if (plan.method === 'deb') {
+    const cmd = debCommand(file);
+    if (!cmd) return { ok: false, method: 'manual', message: plan.label };
+    const p = spawn(cmd.cmd, cmd.args, { detached: true, stdio: 'ignore' });
+    p.on('error', () => {});
+    p.unref();
+    return { ok: true, method: 'deb', restart: false, message: 'Открыт установщик пакета — подтвердите установку' };
+  }
+  if (plan.method === 'tarball') {
+    const dest = tarballTarget(file, { platform });
+    try {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      const r = spawnSync('tar', ['-xzf', file, '-C', path.dirname(dest), '--one-top-level=' + path.basename(dest)]);
+      if (r.error || r.status !== 0) throw new Error(r.error ? r.error.message : `tar: код ${r.status}`);
+    } catch (e) {
+      return { ok: false, method: 'tarball', message: `Не удалось распаковать архив обновления: ${e.message}` };
+    }
+    return { ok: true, method: 'tarball', restart: false, dest, reveal: dest,
+      message: `Новая версия распакована в ${dest}` };
+  }
+  return { ok: true, method: 'manual', message: plan.label, reveal: file };
 }
 
 module.exports = {
@@ -192,5 +308,6 @@ module.exports = {
   parseVersion, compareVersions, isNewer,
   pickAsset, updateInfo,
   verifyChecksum, checkForUpdate, downloadUpdate,
+  detectAppImage, assetFormat, canElevate, debCommand, tarballTarget,
   planInstall, installUpdate,
 };

@@ -49,7 +49,8 @@ EMB.views.settings = function viewSettings() {
   const updateCard = `
     <div class="card span-2" id="update-card">
       <h3>${t('Обновления')} <small>${t('проверка релизов на GitHub')}</small></h3>
-      <div class="hint" style="margin-bottom:10px">${t('Лаунчер проверяет релизы {repo} и ставит новую версию: Windows — тихо, Linux — замена AppImage, иначе открыть установщик.', { repo: EMB.esc(EMB.state.info && EMB.state.info.releaseRepo || 'blddv/Ember-Launcher') })}</div>
+      <div class="hint" style="margin-bottom:10px">${t('Лаунчер проверяет релизы {repo}. Windows — тихая установка, Linux — замена AppImage, установка .deb или распаковка архива (зависит от того, как лаунчер установлен).', { repo: EMB.esc(EMB.state.info && EMB.state.info.releaseRepo || 'blddv/Ember-Launcher') })}</div>
+      ${u.asset ? `<div class="hint" style="margin-bottom:10px">${t('Файл: {name}')} ${EMB.esc(u.asset.name)}${u.plan ? ` · ${EMB.esc(t(u.plan.label))}` : ''}</div>` : ''}
       ${u.error ? `<div class="note warn">${EMB.esc(u.error)}</div>` : ''}
       <div class="row" style="align-items:center">
         <div class="grow">
@@ -66,8 +67,8 @@ EMB.views.settings = function viewSettings() {
       ${u.downloading ? `<div class="progress" style="margin-top:14px"><div class="meta"><span>${t('Загрузка')}</span><b id="update-progress-value">${u.progress && u.progress.total ? Math.min(100, Math.round((u.progress.received / u.progress.total) * 100)) : ''}%</b></div><div class="bar"><i id="update-progress-bar" style="width:${u.progress && u.progress.total ? Math.min(100, Math.round((u.progress.received / u.progress.total) * 100)) : 30}%"></i></div></div>` : ''}
       ${u.available ? `<div class="row" style="margin-top:12px">
         ${u.downloaded
-          ? `<button class="btn primary" data-act="update-install">${EMB.icon('check')} ${t('Установить {v} и перезапустить', { v: EMB.esc(u.latest) })}</button>
-             <button class="btn" data-act="update-open">${EMB.icon('folder')} ${t('Открыть файл')}</button>`
+          ? `<button class="btn primary" data-act="update-install">${EMB.icon('check')} ${EMB.esc(t((u.plan && u.plan.label) || 'Открыть файл обновления'))}</button>
+             <button class="btn" data-act="update-open">${EMB.icon('folder')} ${t('Показать файл')}</button>`
           : `<button class="btn primary" data-act="update-download" ${u.downloading ? 'disabled' : ''}>${EMB.icon('download')} ${t('Скачать {v}', { v: EMB.esc(u.latest) })}</button>`}
         ${u.url ? `<a href="#" data-act="update-release">${t('Открыть релиз на GitHub')}</a>` : ''}
       </div>` : ''}

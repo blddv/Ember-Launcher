@@ -34,7 +34,7 @@ EMB.state = {
   rustInfo: null,
   rustError: '',
   rustCache: {},
-  update: { checking: false, available: false, current: '', latest: '', url: '', asset: null, error: '', downloading: false, progress: null, downloaded: false, downloadedPath: '', installing: false, savedLatest: '' },
+  update: { checking: false, available: false, current: '', latest: '', url: '', asset: null, error: '', downloading: false, progress: null, downloaded: false, downloadedPath: '', installing: false, savedLatest: '', plan: null },
   ms: null,
   keyCapture: null,
 };
