@@ -8,9 +8,7 @@
     "GameRendererMixin",
     "InGameHudMixin",
     "EntityRendererMixin",
-    "LivingEntityMixin",
-    "WorldRendererMixin",
-    "ScreenAccessor"
+    "LivingEntityMixin"
   ],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": { "defaultRequire": 0 }
 }

@@ -3,6 +3,9 @@ package com.ember.visuals;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+//#if !legacy
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+//#endif
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
@@ -26,6 +29,14 @@ public class OrangeVisualsClient implements ClientModInitializer {
         MusicPlayer.setRepeat(CONFIG.musicRepeat);
 
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> HudOverlay.render(drawContext));
+        //#if !legacy
+        // Мировой слой мода: событие Fabric вместо инжекта в WorldRenderer.render —
+        // сигнатура этого метода меняется почти в каждой версии игры, а событие
+        // даёт уже готовые матрицы, камеру и тик-дельту. Ссылку на метод не
+        // используем: тканые события зовут обработчик с дополнительным аргументом,
+        // а лямбда с одним параметром остаётся верной во всех версиях API.
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> WorldFx.render(context));
+        //#endif
         ClientTickEvents.END_CLIENT_TICK.register(OrangeVisualsClient::tick);
     }
 

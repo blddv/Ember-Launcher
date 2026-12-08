@@ -1,5 +1,6 @@
 package com.ember.visuals;
 
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.Camera;
@@ -24,27 +25,54 @@ import org.joml.Matrix4f;
  * Мировой слой мода: числа урона, кольцо дальности удара и траектория брошенного
  * снаряда. Всё рисуется поверх мира линиями и текстом, без моделей и без частиц.
  *
- * Вызывается из миксина WorldRenderer после отрисовки мира: там уже есть
- * матрицы камеры и тик-дельта.
+ * Вызывается из WorldRenderEvents.AFTER_ENTITIES: там уже есть матрицы камеры,
+ * тик-дельта и открытые vertex consumers мира.
  */
 public final class WorldFx {
 
     private WorldFx() {}
 
-    public static void render(MatrixStack matrices, Camera camera, float tickDelta) {
+    /**
+     * Вход из WorldRenderEvents.AFTER_ENTITIES: матрицы уже сдвинуты к камере,
+     * vertex consumers мира открыты. Свой буфер не создаём — рисуем рядом с
+     * сущностями, чтобы не конфликтовать с их отрисовкой.
+     */
+    public static void render(WorldRenderContext context) {
+        MatrixStack matrices = context.matrixStack();
+        Camera camera = context.camera();
+        VertexConsumerProvider consumers = context.consumers();
+        if (matrices == null || camera == null || consumers == null) return;
+        // Мир рисуется в чужом проходе рендера (в том числе под Sodium): исключение
+        // отсюда уронило бы игру, поэтому слой изолирован.
+        try {
+            float tickDelta;
+            //#if mc125
+            // 1.21.5+ (и 1.21.6+) переименовали метод тик-дельты.
+            tickDelta = context.tickCounter().getTickProgress(false);
+            //#else
+            tickDelta = context.tickCounter().getTickDelta(false);
+            //#endif
+            render(matrices, camera, tickDelta, consumers);
+        } catch (Throwable ignored) {
+            // Мод косметический: молча пропускаем кадр, а не падаем.
+        }
+    }
+
+    private static void render(MatrixStack matrices, Camera camera, float tickDelta,
+                               VertexConsumerProvider consumers) {
         MinecraftClient mc = MinecraftClient.getInstance();
         Config cfg = OrangeVisualsClient.CONFIG;
         if (mc.player == null || mc.world == null || mc.options.hudHidden) return;
         if (!cfg.hitRange && !cfg.trajectory && !cfg.damageNumbers && !cfg.blockOutline) return;
 
         Vec3d cam = camera.getPos();
+        // Матрицы события уже сдвинуты к камере (без неё координаты вершин),
+        // поэтому мировые точки переводим в систему координат камеры сами.
         matrices.push();
         matrices.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         RenderLayer lines = RenderLayer.getLines();
-        VertexConsumerProvider.Immediate typed = mc.getBufferBuilders().getEntityVertexConsumers();
-        VertexConsumerProvider consumers = typed;
-        VertexConsumer buffer = typed.getBuffer(lines);
+        VertexConsumer buffer = consumers.getBuffer(lines);
         TextRenderer text = mc.textRenderer;
         Theme theme = Theme.of(cfg);
 
@@ -52,9 +80,8 @@ public final class WorldFx {
         if (cfg.hitRange) hitRange(mc, buffer, entry, theme, tickDelta);
         if (cfg.trajectory) trajectory(mc, buffer, entry, theme);
         if (cfg.blockOutline) blockOutline(mc, buffer, entry, theme);
-        typed.draw(lines);
 
-        if (cfg.damageNumbers) numbers(mc, matrices, text, cam);
+        if (cfg.damageNumbers) numbers(mc, matrices, text, cam, consumers);
         matrices.pop();
     }
 
@@ -134,13 +161,14 @@ public final class WorldFx {
     }
 
     /** Числа урона: экранная позиция считается через матрицы камеры. */
-    private static void numbers(MinecraftClient mc, MatrixStack matrices, TextRenderer text, Vec3d cam) {
+    private static void numbers(MinecraftClient mc, MatrixStack matrices, TextRenderer text, Vec3d cam,
+                               VertexConsumerProvider consumers) {
         var list = DamageNumbers.active();
         if (list.isEmpty()) return;
         for (DamageNumbers.Pop pop : list) {
             double t = pop.progress();
             double lift = t * 0.9;
-            // Матрицы уже сдвинуты на -cam, поэтому точка мира берётся как есть
+            // После сдвига на -cam точка мира берётся как есть
             matrices.push();
             matrices.translate(pop.x, pop.y + lift, pop.z);
             matrices.multiply(mc.gameRenderer.getCamera().getRotation());
@@ -150,7 +178,7 @@ public final class WorldFx {
             int color = (alpha << 24) | (pop.color & 0xFFFFFF);
             text.draw(pop.text, -text.getWidth(pop.text) / 2f, 0, color, true,
                     matrices.peek().getPositionMatrix(),
-                    mc.getBufferBuilders().getEntityVertexConsumers(),
+                    consumers,
                     TextRenderer.TextLayerType.SEE_THROUGH,
                     0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
             matrices.pop();

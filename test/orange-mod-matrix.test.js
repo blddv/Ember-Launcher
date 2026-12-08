@@ -102,8 +102,58 @@ test('combat HUD uses only own code and classic minecraft API', () => {
     assert.doesNotMatch(src, /soup|pulse|com\.soup/i, name);
     assert.match(src, /package com\.ember\.visuals;/, name);
   }
-  // Миксины урона и мира подключены в списке клиентских миксинов.
+  // Миксин урона подключён, а мирового миксина больше нет: слой рисуется
+  // событием Fabric (WorldRenderEvents), чтобы не зависеть от сигнатуры
+  // WorldRenderer.render, которая меняется почти в каждой версии игры.
   const mixins = JSON.parse(read('mods-src/orange-visuals/src/main/resources/orangevisuals.mixins.json'));
   assert.ok(mixins.client.includes('LivingEntityMixin'));
-  assert.ok(mixins.client.includes('WorldRendererMixin'));
+  assert.ok(!mixins.client.includes('WorldRendererMixin'));
+  const client = read('mods-src/orange-visuals/src/main/java/com/ember/visuals/OrangeVisualsClient.java');
+  assert.match(client, /WorldRenderEvents\.AFTER_ENTITIES\.register/);
+  // Неприменённый инжект не должен валить игру на чужой версии.
+  assert.strictEqual(mixins.injectors.defaultRequire, 0);
+});
+
+test('world overlay does not depend on the WorldRenderer.render signature', () => {
+  const dir = 'mods-src/orange-visuals/src/main/java/com/ember/visuals';
+  assert.ok(!fs.existsSync(path.join(root, dir, 'mixin/WorldRendererMixin.java')),
+    'миксин в WorldRenderer.render удалён: под Sodium он падал на несовпадении дескриптора');
+  const fx = read(`${dir}/WorldFx.java`);
+  // Вход — WorldRenderContext: матрицы, камера и тик-дельта приходят из события.
+  assert.match(fx, /public static void render\(WorldRenderContext context\)/);
+  assert.doesNotMatch(fx, /getEntityVertexConsumers\(\)/,
+    'свои буферы не создаём: рисуем в consumers события');
+  // Тик-дельта переименована в 1.21.5 (getTickDelta → getTickProgress).
+  assert.match(fx, /\/\/#if mc125/);
+  assert.match(fx, /getTickProgress\(false\)/);
+});
+
+test('every mixin handler is failure-tolerant', () => {
+  const dir = 'mods-src/orange-visuals/src/main/java/com/ember/visuals/mixin';
+  for (const name of fs.readdirSync(path.join(root, dir))) {
+    if (!name.endsWith('.java')) continue;
+    const src = read(`${dir}/${name}`);
+    // target не должен совпасть с ванильным сигнатура-зависимым вызовом:
+    // у каждого инжекта require = 0, кроме доступа к полю DrawContext.
+    if (src.includes('@Inject')) {
+      assert.match(src, /require = 0/, `${name}: инжект без require = 0 уронит игру при смене сигнатуры`);
+    }
+  }
+});
+
+test('preprocessor understands spaced negation markers', () => {
+  // Регэксп задачи preprocessSources обязан принимать «//#if !legacy»:
+  // раньше строка с пробелом перед «!» не распознавалась, и ветка оставалась
+  // в сборке всегда — под 1.21.6 компилятор получал код старого API.
+  const build = read('mods-src/orange-visuals/build.gradle');
+  // Регэксп задачи preprocessSources должен допускать пробел перед «!».
+  assert.ok(build.includes('/^\\s*\\/\\/#if\\s*(!?)\\s*(\\w+)\\s*$/'),
+    'маркер препроцессора должен принимать и «//#if mc125», и «//#if !legacy»');
+  const sources = fs.readdirSync(path.join(root, 'mods-src/orange-visuals/src/main/java/com/ember/visuals'));
+  for (const name of sources.filter(n => n.endsWith('.java'))) {
+    const src = read(`mods-src/orange-visuals/src/main/java/com/ember/visuals/${name}`);
+    const opened = (src.match(/^\s*\/\/#if/gm) || []).length;
+    const closed = (src.match(/^\s*\/\/#endif/gm) || []).length;
+    assert.equal(opened, closed, `${name}: ветки //#if и //#endif должны быть сбалансированы`);
+  }
 });
