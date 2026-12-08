@@ -3,10 +3,16 @@ package com.ember.visuals;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+// 1.21.4+ принимает фабрику слоя первой парой аргументов drawTexture
 //#if mc124
 import net.minecraft.client.render.RenderLayer;
 //#endif
-// 1.21.5 принимает фабрику слоя функциональным интерфейсом, имя типа не нужно
+//#if mc125
+import net.minecraft.client.render.RenderLayer;
+//#endif
+//#if mc124
+import java.util.function.Function;
+//#endif
 //#if mc125
 import java.util.function.Function;
 //#endif
