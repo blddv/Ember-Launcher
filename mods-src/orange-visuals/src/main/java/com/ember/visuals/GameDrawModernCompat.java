@@ -3,12 +3,15 @@ package com.ember.visuals;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
-// 1.21.4+ принимает фабрику слоя первой парой аргументов drawTexture
+// 1.21.4–1.21.5 принимают фабрику слоя первой парой аргументов drawTexture
 //#if mc124
 import net.minecraft.client.render.RenderLayer;
 //#endif
 //#if mc125
 import net.minecraft.client.render.RenderLayer;
+//#endif
+//#if mc126
+import net.minecraft.client.gl.RenderPipelines;
 //#endif
 //#if mc124
 import java.util.function.Function;
@@ -17,7 +20,9 @@ import java.util.function.Function;
 import java.util.function.Function;
 //#endif
 import net.minecraft.util.Identifier;
+//#if !mc126
 import net.minecraft.util.math.RotationAxis;
+//#endif
 
 /**
  * Реализация GameDraw для 1.21.x: DrawContext + MatrixStack.
@@ -56,6 +61,10 @@ public final class GameDrawModernCompat implements GameDraw<DrawContext> {
     public void texture(DrawContext ctx, Object texture, int x, int y, int dw, int dh,
                         int u, int v, int uvW, int uvH, int texW, int texH) {
         if (!(texture instanceof Identifier id)) return;
+//#if mc126
+        // 1.21.6+: пиксельные размеры, матрица GUI — Matrix3x2fStack
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, dw, dh, dw, dh);
+//#else
 //#if mc125
         // 1.21.5: фабрика слоя обязательна, а размеры задаются матрицами.
         ctx.getMatrices().push();
@@ -63,6 +72,7 @@ public final class GameDrawModernCompat implements GameDraw<DrawContext> {
         ctx.getMatrices().scale((float) dw / uvW, (float) dh / uvH, 1f);
         ctx.drawTexture((Function<Identifier, RenderLayer>) RenderLayer::getGuiTextured, id, 0, 0, u, v, uvW, uvH, texW, texH);
         ctx.getMatrices().pop();
+//#endif
 //#else
 //#if mc124
         ctx.drawTexture((Function<Identifier, RenderLayer>) RenderLayer::getGuiTextured,
@@ -81,24 +91,44 @@ public final class GameDrawModernCompat implements GameDraw<DrawContext> {
 
     @Override
     public void rotate(DrawContext ctx, float degrees, float px, float py) {
+//#if mc126
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        m.translate(px, py);
+        m.rotate((float) Math.toRadians(degrees));
+        m.translate(-px, -py);
+//#else
         ctx.getMatrices().translate(px, py, 0);
         ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotation((float) Math.toRadians(degrees)));
         ctx.getMatrices().translate(-px, -py, 0);
+//#endif
     }
 
     @Override
     public void push(DrawContext ctx) {
+//#if mc126
+        ctx.getMatrices().pushMatrix();
+//#else
         ctx.getMatrices().push();
+//#endif
     }
 
     @Override
     public void pop(DrawContext ctx) {
+//#if mc126
+        ctx.getMatrices().popMatrix();
+//#else
         ctx.getMatrices().pop();
+//#endif
     }
 
     @Override
     public void scale(DrawContext ctx, float factor) {
+//#if mc126
+        ctx.getMatrices().scale(factor, factor);
+//#else
         ctx.getMatrices().scale(factor, factor, 1f);
+//#endif
     }
 
     @Override

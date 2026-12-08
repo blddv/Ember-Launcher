@@ -54,6 +54,7 @@ function targetProps(t) {
     // и 1.21.5 (setPixel/getPixel). В коде такие места помечены //#if mc124 / mc125.
     mc124: props.mc124 || 'false',
     mc125: props.mc125 || 'false',
+    mc126: props.mc126 || 'false',
     loom_version: props.loom_version || '1.10.1',
   };
 }

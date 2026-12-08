@@ -19,6 +19,8 @@ def javaRelease = (project.findProperty('release') ?: '21').toInteger()
 def flags = [
     mc124: (project.findProperty('mc124') ?: 'false').toString() == 'true',
     mc125: (project.findProperty('mc125') ?: 'false').toString() == 'true',
+    // 1.21.6+ отдали GUI на GuiRenderState: Matrix3x2fStack и RenderPipeline
+    mc126: (project.findProperty('mc126') ?: 'false').toString() == 'true',
 ]
 println "Orange Visuals: Minecraft ${project.minecraft_version}, ветки ${flags.findAll { it.value }*.key ?: ['default']}"
 
