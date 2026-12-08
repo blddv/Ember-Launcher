@@ -162,7 +162,7 @@
         </div>
         <div class="field">
           <label for="version">Версия лаунчера (необязательно)</label>
-          <input id="version" maxlength="40" placeholder="2.2.6A" autocomplete="off">
+          <input id="version" maxlength="40" placeholder="2.2.7A" autocomplete="off">
         </div>
       </div>
       <div class="row">
@@ -220,7 +220,7 @@
 
   var client = clientId();
 
-  // Из лаунчера форму открывают со ссылкой вида ?from=launcher&v=2.2.6A&os=Windows
+  // Из лаунчера форму открывают со ссылкой вида ?from=launcher&v=2.2.7A&os=Windows
   var versionInput = document.getElementById('version');
   if (params.get('v')) versionInput.value = params.get('v').slice(0, 40);
   var os = params.get('os') || '';
