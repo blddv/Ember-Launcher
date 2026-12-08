@@ -72,13 +72,13 @@ public final class GameDrawModernCompat implements GameDraw<DrawContext> {
         ctx.getMatrices().scale((float) dw / uvW, (float) dh / uvH, 1f);
         ctx.drawTexture((Function<Identifier, RenderLayer>) RenderLayer::getGuiTextured, id, 0, 0, u, v, uvW, uvH, texW, texH);
         ctx.getMatrices().pop();
-//#endif
 //#else
 //#if mc124
         ctx.drawTexture((Function<Identifier, RenderLayer>) RenderLayer::getGuiTextured,
                 id, x, y, dw, dh, u, v, uvW, uvH, texW, texH);
 //#else
         ctx.drawTexture(id, x, y, dw, dh, u, v, uvW, uvH, texW, texH);
+//#endif
 //#endif
 //#endif
     }

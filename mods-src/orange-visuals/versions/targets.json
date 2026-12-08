@@ -6,7 +6,8 @@
       "id": "1.21.11",
       "loader": "fabric",
       "minecraft": "1.21.11",
-      "supported": true
+      "supported": false,
+      "note": "1.21.9+ сменил события ввода (KeyInput/Click) и setFilter у текстур: нужен отдельный слой экранов"
     },
     {
       "id": "1.21.8",
