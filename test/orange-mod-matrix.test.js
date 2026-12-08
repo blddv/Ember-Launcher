@@ -35,10 +35,9 @@ test('mod covers every 1.21.x version that still uses the DrawContext stack', ()
   for (const id of ['1.21.4', '1.21.1', '1.21.5']) {
     assert.deepEqual(modBuilds.supportFor('fabric', id), { ok: true, build: `orange-visuals-fabric-${id}.jar` }, id);
   }
-  // 1.21.6+ перешли на GuiRenderState: честно сообщаем причину, а не молчим
-  const newer = modBuilds.supportFor('fabric', '1.21.8');
-  assert.equal(newer.ok, false);
-  assert.match(newer.reason, /не собран/);
+  // 1.21.6+ перешли на GuiRenderState, сборка идёт своим Loom 1.14:
+  // версия в матрице, профиль собирается отдельной линией CI.
+  assert.equal(modBuilds.supportFor('fabric', '1.21.8').ok, true);
   // 1.20.x ждут отдельного legacy-слоя
   assert.equal(modBuilds.supportFor('fabric', '1.20.1').ok, false);
   // Остальные загрузчики объясняют причину
