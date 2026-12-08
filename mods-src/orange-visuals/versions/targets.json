@@ -6,15 +6,13 @@
       "id": "1.21.11",
       "loader": "fabric",
       "minecraft": "1.21.11",
-      "supported": false,
-      "note": "1.21.6+ перешли на GuiRenderState: нужен Loom 1.14 и Gradle 9, профиль готов"
+      "supported": true
     },
     {
       "id": "1.21.8",
       "loader": "fabric",
       "minecraft": "1.21.8",
-      "supported": false,
-      "note": "1.21.6+ перешли на GuiRenderState: нужен Loom 1.14 и Gradle 9, профиль готов"
+      "supported": true
     },
     {
       "id": "1.21.5",

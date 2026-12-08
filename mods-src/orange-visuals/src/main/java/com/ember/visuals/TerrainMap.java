@@ -167,7 +167,7 @@ public final class TerrainMap {
 
     private void reset(MinecraftClient mc, World w, int s) {
 //#if mc125
-        NativeImageBackedTexture fresh = new NativeImageBackedTexture(s, s, false);
+        NativeImageBackedTexture fresh = new NativeImageBackedTexture(() -> "orangevisuals-terrain", new NativeImage(s, s, false));
 //#else
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(s, s, true);
 //#endif
@@ -175,7 +175,7 @@ public final class TerrainMap {
         NativeImage img = fresh.getImage();
         if (img != null) {
 //#if mc125
-            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColor(x, y, 0);
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColorArgb(x, y, 0);
 //#else
 //#if mc124
             for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColorArgb(x, y, 0);
@@ -217,8 +217,8 @@ public final class TerrainMap {
         int pz = Math.floorMod(z, s);
         int c = sample(w, x, z);
 //#if mc125
-        if (img.getColor(px, pz) != c) {
-            img.setColor(px, pz, c);
+        if (img.getColorArgb(px, pz) != c) {
+            img.setColorArgb(px, pz, c);
             dirty = true;
         }
 //#else

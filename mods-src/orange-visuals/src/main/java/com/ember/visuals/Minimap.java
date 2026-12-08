@@ -297,7 +297,8 @@ public final class Minimap {
         if (mask != null && maskSize == d && maskTheme == theme.accent) return;
         maskTheme = theme.accent;
 //#if mc125
-        NativeImageBackedTexture fresh = new NativeImageBackedTexture(d, d, false);
+        // 1.21.5: конструктор принимает NativeImage, размеры задаются ею
+        NativeImageBackedTexture fresh = new NativeImageBackedTexture(() -> "orangevisuals-map", new NativeImage(d, d, false));
 //#else
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(d, d, true);
 //#endif
