@@ -48,7 +48,7 @@ test('по умолчанию вкладки сверху, боковой пан
   // раскладка — классом: data-nav зарезервирован под вкладки
   assert.ok(classes.has('nav-top'));
   assert.equal(app.dataset.nav, undefined);
-  assert.match(app.innerHTML, /<nav class="topnav">\s*<button class="topnav-item active" data-nav="home"/);
+  assert.match(app.innerHTML, /<nav class="topnav"[^>]*>\s*<button class="topnav-item active" data-nav="home"/);
   assert.doesNotMatch(app.innerHTML, /class="sidebar"/);
   assert.match(app.innerHTML, /data-act="nav-layout"/);
 });

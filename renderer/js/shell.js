@@ -29,16 +29,17 @@ EMB.renderShell = function renderShell() {
 
   EMB.$('#app').innerHTML = `
     <header class="launcher-bar">
-      <div class="lb-brand">
-        <img src="../assets/icon.png" alt="">
+      <div class="lb-brand" title="EMBER Launcher">
+        <span class="lb-logo"><img src="../assets/icon.png" alt=""></span>
         <b>EMBER</b>
-        <span>${EMB.state.info ? 'v' + EMB.esc(EMB.state.info.version) : ''}</span>
+        <span class="lb-ver">${EMB.state.info ? 'v' + EMB.esc(EMB.state.info.version) : ''}</span>
       </div>
-      ${layout === 'top' ? `<nav class="topnav">${navHTML}</nav>` : ''}
+      ${layout === 'top' ? `<nav class="topnav" aria-label="${t('Вкладки')}">${navHTML}</nav>` : ''}
       <div class="lb-spacer"></div>
       <div class="win-controls">
-        <button data-act="nav-layout" title="${t('Вкладки: слева или сверху')}">${EMB.icon('menu')}</button>
-        <button data-act="palette" title="${t('Командная палитра (Ctrl+K)')}">${EMB.icon('cmd')}</button>
+        <button class="bar-btn" data-act="nav-layout" title="${t('Вкладки: слева или сверху')}">${EMB.icon('menu')}<span>${t('Вид')}</span></button>
+        <button class="bar-btn" data-act="palette" title="${t('Командная палитра (Ctrl+K)')}">${EMB.icon('cmd')}<span>${t('Поиск')}</span><kbd>Ctrl K</kbd></button>
+        <span class="win-sep"></span>
         <button data-act="win-min" title="${t('Свернуть')}">${EMB.icon('min')}</button>
         <button data-act="win-max" title="${t('Развернуть')}">${EMB.icon('max')}</button>
         <button data-act="win-close" class="close" title="${t('Закрыть')}">${EMB.icon('close')}</button>

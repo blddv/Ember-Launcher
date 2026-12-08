@@ -82,18 +82,24 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .sidebar .nav-item.active svg { color: var(--orange); }
 .sidebar-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255, 113, 0, .12); }
 
-/* Верхняя панель */
+/* Верхняя панель
+   Слева бренд, по центру — сегмент с вкладками, справа утилиты и кнопки окна.
+   Панель — перетаскиваемая зона, поэтому всё интерактивное выключает drag. */
 .launcher-bar {
   grid-area: bar;
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding-left: 14px;
+  gap: 12px;
+  padding: 0 0 0 12px;
   -webkit-app-region: drag;
   user-select: none;
-  background: linear-gradient(90deg, var(--navy-900), var(--navy-950));
-  border-bottom: 1px solid rgba(255, 113, 0, 0.14);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+  background:
+    radial-gradient(120% 180% at 0% 0%, rgba(255, 113, 0, .10), transparent 55%),
+    linear-gradient(180deg, var(--navy-900), var(--navy-950));
+  border-bottom: 1px solid rgba(255, 113, 0, .16);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 30px rgba(0, 0, 0, .35);
+  position: relative;
+  z-index: 5;
 }
 /* Linux/X11 (KDE Plasma): не отдаём указатель KWin через нативный drag-регион.
    -webkit-app-region: drag забирает все mouse-события у страницы (electron#1354),
@@ -103,42 +109,95 @@ body.js-drag { -webkit-app-region: no-drag; }
 body.js-drag .launcher-bar,
 body.js-drag .launcher-bar * { -webkit-app-region: no-drag; }
 
-.lb-brand { display: flex; align-items: center; gap: 9px; -webkit-app-region: no-drag; }
-.lb-brand img { width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 18px rgba(255, 113, 0, .45); }
-.lb-brand b { font-size: 15px; font-weight: 900; letter-spacing: .16em; }
-.lb-brand span { font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+/* Бренд: логотип в «плитке», имя и версия чипов версии */
+.lb-brand { display: flex; align-items: center; gap: 9px; padding-right: 2px; -webkit-app-region: no-drag; flex: none; }
+.lb-logo {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  background: linear-gradient(140deg, rgba(255, 113, 0, .22), rgba(255, 113, 0, .04));
+  box-shadow: inset 0 0 0 1px rgba(255, 113, 0, .28), 0 4px 16px rgba(255, 113, 0, .18);
+}
+.lb-logo img { width: 22px; height: 22px; border-radius: 6px; display: block; }
+.lb-brand b { font-size: 14px; font-weight: 900; letter-spacing: .14em; }
+.lb-ver {
+  font-size: 10px; font-weight: 700; letter-spacing: .04em; color: var(--orange-soft);
+  padding: 2px 7px; border-radius: 999px;
+  background: rgba(255, 113, 0, .10); border: 1px solid rgba(255, 113, 0, .22);
+}
 
-.topnav { display: flex; align-items: center; gap: 4px; height: 100%; -webkit-app-region: no-drag; }
+/* Вкладки: один сегмент-контейнер вместо «россыпи» кнопок.
+   Активная вкладка — заливка и полоска снизу, при наведении — мягкая подсветка. */
+.topnav {
+  display: flex; align-items: center; gap: 2px; height: 38px;
+  padding: 3px; border-radius: 12px; -webkit-app-region: no-drag;
+  background: rgba(3, 7, 20, .55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+  overflow: hidden;
+}
 .topnav-item {
   position: relative;
-  display: flex; align-items: center; gap: 8px;
-  height: 38px; padding: 0 14px; border: 0; border-radius: 10px;
-  background: transparent; color: #AAB6CF;
-  font-size: 13px; font-weight: 700; white-space: nowrap;
-  transition: background .16s, color .16s;
+  display: flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 12px; border: 0; border-radius: 9px;
+  background: transparent; color: #A7B3CB;
+  font-size: 12.5px; font-weight: 700; white-space: nowrap;
+  transition: background .16s, color .16s, box-shadow .16s;
 }
-.topnav-item svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.topnav-item:hover { background: var(--navy-800); color: var(--text); }
+.topnav-item svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.topnav-item:hover { background: rgba(255, 255, 255, .06); color: var(--text); }
+.topnav-item:focus-visible { outline: 2px solid rgba(255, 113, 0, .6); outline-offset: 1px; }
 .topnav-item.active {
   color: #fff;
-  background: linear-gradient(180deg, rgba(255, 113, 0, .22), rgba(255, 113, 0, .06));
-  box-shadow: inset 0 0 0 1px rgba(255, 113, 0, .25);
+  background: linear-gradient(180deg, rgba(255, 113, 0, .30), rgba(255, 113, 0, .12));
+  box-shadow: inset 0 0 0 1px rgba(255, 113, 0, .38), 0 2px 12px rgba(255, 113, 0, .18);
 }
-.topnav-item.active svg { color: var(--orange); }
+.topnav-item.active svg { color: var(--orange-light); opacity: 1; }
 .topnav-item.active::after {
-  content: ""; position: absolute; left: 12px; right: 12px; bottom: -7px; height: 2px;
-  border-radius: 2px; background: var(--orange); box-shadow: 0 0 10px rgba(255, 113, 0, .9);
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px;
+  border-radius: 2px; background: linear-gradient(90deg, transparent, var(--orange-light), transparent);
 }
 
-.win-controls { display: flex; margin-left: auto; -webkit-app-region: no-drag; height: 100%; }
-.win-controls button {
-  width: 46px; height: 100%;
+.lb-spacer { flex: 1; min-width: 8px; }
+
+/* Правая часть: утилиты с подписями, разделитель и кнопки окна */
+.win-controls { display: flex; align-items: center; margin-left: auto; -webkit-app-region: no-drag; height: 100%; }
+.bar-btn {
+  display: flex; align-items: center; gap: 6px;
+  height: 30px; margin-right: 4px; padding: 0 10px;
+  border: 0; border-radius: 9px; background: transparent; color: #A7B3CB;
+  font-size: 12px; font-weight: 700;
+  transition: background .16s, color .16s;
+}
+.bar-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.bar-btn:hover { background: rgba(255, 255, 255, .07); color: var(--text); }
+.bar-btn kbd {
+  font: inherit; font-size: 10px; font-weight: 700; color: var(--muted);
+  padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, .06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+}
+.win-sep { width: 1px; height: 22px; margin: 0 6px 0 2px; background: rgba(255, 255, 255, .09); }
+
+.win-controls button:not(.bar-btn) {
+  width: 44px; height: 100%;
   background: transparent; border: 0; color: var(--muted);
   display: grid; place-items: center;
+  transition: background .14s, color .14s;
 }
-.win-controls button:hover { background: var(--navy-800); color: var(--text); }
+.win-controls button:not(.bar-btn):hover { background: rgba(255, 255, 255, .07); color: var(--text); }
 .win-controls button.close:hover { background: #C8262B; color: #fff; }
 .win-controls svg { width: 12px; height: 12px; }
+
+/* Узкое окно: подписи утилит и версия прячутся, вкладки жмутся */
+@media (max-width: 1080px) {
+  .bar-btn span, .bar-btn kbd { display: none; }
+  .bar-btn { padding: 0 8px; }
+  .lb-ver { display: none; }
+  .topnav-item { padding: 0 9px; gap: 6px; font-size: 12px; }
+  .launcher-bar { gap: 8px; }
+}
+@media (max-width: 860px) {
+  .topnav-item span { display: none; }
+  .topnav-item { padding: 0 9px; }
+  .lb-brand b { display: none; }
+}
 
 /* Строка состояния */
 .statusbar {
