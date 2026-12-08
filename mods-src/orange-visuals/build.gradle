@@ -21,6 +21,9 @@ def flags = [
     mc125: (project.findProperty('mc125') ?: 'false').toString() == 'true',
     // 1.21.6+ отдали GUI на GuiRenderState: Matrix3x2fStack и RenderPipeline
     mc126: (project.findProperty('mc126') ?: 'false').toString() == 'true',
+    // 1.20.x: мирового слоя нет, его файлы исключены из сборки — регистрацию
+    // события нужно прятать препроцессором, иначе javac не найдёт класс.
+    legacy: legacy,
 ]
 println "Orange Visuals: Minecraft ${project.minecraft_version}, ветки ${flags.findAll { it.value }*.key ?: ['default']}"
 
@@ -117,7 +120,8 @@ tasks.register('preprocessSources') {
             def keep = true
             def out = new StringBuilder()
             file.eachLine('UTF-8') { line ->
-                def m = line =~ /^\s*\/\/#if(!?)\s*(\w+)\s*$/
+                // Пробел перед «!» допустим: //#if !legacy и //#if !mc126.
+                def m = line =~ /^\s*\/\/#if\s*(!?)\s*(\w+)\s*$/
                 def e = line =~ /^\s*\/\/#else\s*$/
                 def n = line =~ /^\s*\/\/#endif\s*$/
                 if (m.matches()) {

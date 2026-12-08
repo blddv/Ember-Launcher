@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Скрывает ванильный прицел, когда включён свой (точка/динамический прицел мода). */
 @Mixin(InGameHud.class)
 public abstract class InGameHudMixin {
-    @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true, require = 0)
     private void orangevisuals$hideCrosshair(CallbackInfo ci) {
         Config cfg = OrangeVisualsClient.CONFIG;
         if (cfg.crosshairDot || cfg.hitMarker) {

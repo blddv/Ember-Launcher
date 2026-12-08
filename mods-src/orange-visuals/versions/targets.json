@@ -1,6 +1,6 @@
 {
   "//": "Матрица сборок Orange Visuals. versions/*.properties содержат версии Minecraft/Yarn/Fabric API; supported=false означает, что jar для этой версии в лаунчер не входит и мод в такой сборке будет выключен.",
-  "mod": "1.10.0",
+  "mod": "1.10.1",
   "targets": [
     {
       "id": "1.21.11",
