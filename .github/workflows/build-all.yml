@@ -120,7 +120,10 @@ jobs:
           fi
           printf 'Uploading to %s:\n' "$RELEASE_TAG"
           printf '  %s\n' "${files[@]}"
-          gh release upload "$RELEASE_TAG" "${files[@]}"
+          # --clobber: повторный прогон перезаписывает уже загруженные файлы,
+          # а не падает на «asset already exists» (раньше из-за этого не
+          # запускался job checksums).
+          gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
 
   checksums:
     needs: build
@@ -147,4 +150,4 @@ jobs:
             | sort -z \
             | xargs -0 sha256sum > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          gh release upload "$RELEASE_TAG" SHA256SUMS.txt
+          gh release upload "$RELEASE_TAG" SHA256SUMS.txt --clobber
