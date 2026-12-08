@@ -63,8 +63,15 @@ public final class WorldFx {
                                  Theme theme, float tickDelta) {
         double reach = 3.0;
         double y = mc.player.getY() + 0.05;
+//#if mc125
+        // С 1.21.5 позиция прошлого кадра — lastRenderX/lastRenderZ.
+        double cx = mc.player.lastRenderX + (mc.player.getX() - mc.player.lastRenderX) * tickDelta;
+        double cz = mc.player.lastRenderZ + (mc.player.getZ() - mc.player.lastRenderZ) * tickDelta;
+//#else
+        // 1.21.1–1.21.4: позиция прошлого тика лежит в prevX/prevZ.
         double cx = mc.player.prevX + (mc.player.getX() - mc.player.prevX) * tickDelta;
         double cz = mc.player.prevZ + (mc.player.getZ() - mc.player.prevZ) * tickDelta;
+//#endif
         int color = Panels.alpha(0xFF000000 | (theme.accent & 0xFFFFFF), 0.55);
         ring(buffer, entry, cx, y, cz, reach, color);
     }

@@ -142,7 +142,10 @@ public final class Combat {
     public static int totems(MinecraftClient mc) {
         if (mc.player == null) return 0;
         int count = 0;
-        for (ItemStack stack : mc.player.getInventory().main) {
+        // main стал приватным в 1.21.x: перебираем слоты через size()/getStack()
+        var inv = mc.player.getInventory();
+        for (int slot = 0; slot < inv.size(); slot++) {
+            ItemStack stack = inv.getStack(slot);
             if (stack.isOf(Items.TOTEM_OF_UNDYING)) count += stack.getCount();
         }
         ItemStack off = mc.player.getOffHandStack();

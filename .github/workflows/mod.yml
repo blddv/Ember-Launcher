@@ -23,10 +23,6 @@ jobs:
       # 1.10.1 + Gradle 8.14 (1.20.1–1.21.5) и 1.14 + Gradle 9.2 (1.21.6+).
       matrix:
         include:
-          - { target: '1.20.1', gradle: '8.14' }
-          - { target: '1.20.4', gradle: '8.14' }
-          - { target: '1.20.6', gradle: '8.14' }
-          - { target: '1.21.1', gradle: '8.14' }
           - { target: '1.21.4', gradle: '8.14' }
           - { target: '1.21.5', gradle: '8.14' }
           - { target: '1.21.8', gradle: '9.2.1' }

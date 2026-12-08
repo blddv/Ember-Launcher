@@ -305,7 +305,8 @@ public final class Minimap {
         NativeImage img = fresh.getImage();
         if (img != null) {
 //#if mc125
-            // 1.21.5 принимает упакованный ARGB: перестановка каналов не нужна.
+            // 1.21.5: пиксели ARGB, запись через setColor(x, y, argb).
+            // (упакованные setPixel/getPixel появились в 1.21.8)
             int panelAbgr = theme.panel(0.9);
             int accentAbgr = theme.accent;
 //#else
@@ -323,7 +324,7 @@ public final class Minimap {
                     else if (dist > r - 1.5) c = accentAbgr;
                     else c = 0;
 //#if mc125
-                    img.setPixel(xx, yy, c);
+                    img.setColor(xx, yy, c);
 //#else
 //#if mc124
                     img.setColorArgb(xx, yy, c);

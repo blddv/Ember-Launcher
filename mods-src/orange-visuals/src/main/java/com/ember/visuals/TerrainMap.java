@@ -175,7 +175,7 @@ public final class TerrainMap {
         NativeImage img = fresh.getImage();
         if (img != null) {
 //#if mc125
-            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setPixel(x, y, 0);
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColor(x, y, 0);
 //#else
 //#if mc124
             for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColorArgb(x, y, 0);
@@ -217,8 +217,8 @@ public final class TerrainMap {
         int pz = Math.floorMod(z, s);
         int c = sample(w, x, z);
 //#if mc125
-        if (img.getPixel(px, pz) != c) {
-            img.setPixel(px, pz, c);
+        if (img.getColor(px, pz) != c) {
+            img.setColor(px, pz, c);
             dirty = true;
         }
 //#else
