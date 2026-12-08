@@ -51,10 +51,10 @@ function supportState(inst) {
   return modBuilds.supportFor(inst.loader, inst.version);
 }
 
-const CONFIG_SCHEMA = 3;
+const CONFIG_SCHEMA = 4;
 
 // Значения по умолчанию для config/orangevisuals.json.
-// schema=3 (Orange Visuals 1.9.0) — боевой HUD: цель, урон, клавиши, дальность.
+// schema=4 (Orange Visuals 1.10.0) — порядок боевых панелей и все настройки из лаунчера.
 function initialConfig(cfg) {
   return {
     schema: CONFIG_SCHEMA,
@@ -76,6 +76,7 @@ function initialConfig(cfg) {
     minimapWaypointLabels: cfg.minimapWaypointLabels, minimapNorthLock: cfg.minimapNorthLock,
     minimapCoords: cfg.minimapCoords, minimapChunkGrid: cfg.minimapChunkGrid, minimapZoomStep: cfg.minimapZoomStep,
     // 1.9.0: боевой HUD и вид панелей
+    // 1.10.0: panelOrder — порядок панелей правого столбца
     targetHud: cfg.targetHud, damageNumbers: cfg.damageNumbers, damageSelf: cfg.damageSelf,
     combo: cfg.combo,
     keystrokes: cfg.keystrokes, keystrokesCps: cfg.keystrokesCps, armorHud: cfg.armorHud,

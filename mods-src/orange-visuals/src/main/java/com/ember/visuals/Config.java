@@ -59,7 +59,7 @@ public class Config {
     public String theme = "ember";     // ember | midnight | mint | mono
     // 1.8.0: файл, созданный лаунчером, несёт отметку схемы — по ней видно, что конфиг
     // уже содержит новые поля, и синхронизация не досыпает их при каждом запуске.
-    public int schema = 3;
+    public int schema = 4;
     public int hudLayout = 0;          // 0 — панель строк, 1 — компактные чипы
     public boolean hudTime = false;    // игровое время суток
     public boolean hudSpeed = false;   // скорость игрока
@@ -166,7 +166,7 @@ public class Config {
         hudFade = Math.max(0, Math.min(1, hudFade));
         fontShadow = Math.max(0, Math.min(1, fontShadow));
         if (panelOrder == null) panelOrder = "keys,armor,totems";
-        if (schema < 3) schema = 3;
+        if (schema < 4) schema = 4;
     }
 
     public static double clamp(double v, double lo, double hi) {
