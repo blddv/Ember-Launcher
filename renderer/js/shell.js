@@ -92,7 +92,10 @@ EMB.setView = function setView(v) {
   // логика остаётся, но интерфейса нет, пока EMB.FEATURES.rust выключен.
   if (v === 'rust' && !EMB.featureOn('rust')) v = 'home';
   EMB.state.view = v;
-  document.querySelectorAll('.topnav-item').forEach(b => b.classList.toggle('active', b.dataset.nav === v));
+  // Подсветка есть в обеих раскладках: вкладки сверху (.topnav-item) и колонка
+  // слева (.nav-item). Раньше обновлялись только верхние, и в боковом режиме
+  // «загоралась» лишь та вкладка, на которую кликнули.
+  document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === v));
   // Не создаём устаревшие сотни карточек непосредственно перед новым поиском.
   if (v === 'mods' && !EMB.search.canReuse()) {
     EMB.state.search.items = [];

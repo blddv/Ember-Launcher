@@ -76,3 +76,53 @@ test('выбор раскладки сохраняется в настройка
   assert.match(actions, /setNavLayout/);
   assert.match(actions, /settings\.save\(\{ navLayout: next \}\)/);
 });
+
+test('переключение вкладки подсвечивает её в обеих раскладках', () => {
+  // Регрессия: setView обновлял только .topnav-item, поэтому в режиме «слева»
+  // выбранной выглядела лишь та вкладка, на которую кликнули (в отчёте — «Настройки»).
+  for (const layout of ['left', 'top']) {
+    const buttons = [];
+    const win = {
+      __app: {
+        dataset: {}, innerHTML: '',
+        classList: { add() {}, remove() {}, contains: () => false },
+      },
+    };
+    const document = {
+      querySelector: sel => (sel === '#app' ? win.__app : null),
+      querySelectorAll: sel => (sel === '[data-nav]' ? buttons : []),
+    };
+    const ctx = { window: win, document };
+    win.EMB = win;
+    vm.createContext(ctx);
+    vm.runInContext(`var EMB = window.EMB;
+      EMB.$ = sel => document.querySelector(sel);
+      EMB.esc = s => String(s);
+      EMB.t = s => String(s);
+      EMB.icon = n => '';
+      EMB.state = { view: 'settings', settings: { navLayout: '${layout}' }, info: { version: '2.2.7C' } };
+      EMB.NAV = [{ group: 'Прочее', items: [
+        { id: 'home', label: 'Главная', icon: 'home' },
+        { id: 'settings', label: 'Настройки', icon: 'gear' }] }];
+      EMB.renderSidebarFoot = () => {};
+      EMB.renderView = () => {};
+      EMB.search = { canReuse: () => true, refreshStates() {}, run() {} };
+      EMB.loadScreens = () => {};`, ctx);
+    vm.runInContext(shell, ctx);
+    // Каркас рисуется в выбранной раскладке, затем переключаемся на «Главную»
+    win.EMB.renderShell();
+    const made = [...win.__app.innerHTML.matchAll(/<button class="(topnav-item|nav-item)[^"]*" data-nav="(\w+)"/g)];
+    assert.ok(made.length >= 2, `${layout}: ожидались две вкладки в разметке`);
+    for (const m of made) {
+      const cls = new Set();
+      buttons.push({ dataset: { nav: m[2] }, classList: {
+        add: c => cls.add(c), remove: c => cls.delete(c),
+        toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)),
+        contains: c => cls.has(c),
+      } });
+    }
+    win.EMB.setView('home');
+    const lit = buttons.filter(b => b.classList.contains('active')).map(b => b.dataset.nav);
+    assert.deepStrictEqual(lit, ['home'], `${layout}: подсвечена должна быть только открытая вкладка`);
+  }
+});
