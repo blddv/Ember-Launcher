@@ -72,6 +72,11 @@ sourceSets {
 if (legacy) {
     // Профиль 1.20.1: общий слой использует затенение, а не DrawContext.
     sourceSets.main.java.exclude 'com/ember/visuals/HudOverlay.java'
+    // Боевые панели и мировой слой рисуются через DrawContext — в 1.20.x у них
+    // свой слой, поэтому в legacy-профиль они не входят (как и HUD с картой).
+    sourceSets.main.java.exclude 'com/ember/visuals/CombatHud.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/WorldFx.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/Crosshair.java'
     sourceSets.main.java.exclude 'com/ember/visuals/GameDraw.java'
     sourceSets.main.java.exclude 'com/ember/visuals/mixin/*.java'
     sourceSets.main.java.exclude 'com/ember/visuals/TerrainMap.java'

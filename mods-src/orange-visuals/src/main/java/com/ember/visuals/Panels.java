@@ -13,8 +13,8 @@ public final class Panels {
     private Panels() {}
 
     /** Панель со скруглением: заливка, тонкая рамка и акцентная кромка сверху. */
-    public static void card(GameDraw<?> d, Object ctx, int x, int y, int w, int h, Theme theme,
-                            double opacity, boolean accentEdge) {
+    public static <T> void card(GameDraw<T> d, T ctx, int x, int y, int w, int h, Theme theme,
+                                double opacity, boolean accentEdge) {
         int fill = theme.panel(opacity);
         int edge = lighten(fill, 0.16);
         if (h > 1) {
@@ -30,8 +30,8 @@ public final class Panels {
     }
 
     /** Как card, но с фоном из двух цветов: посветлее сверху, темнее снизу. */
-    public static void cardShaded(GameDraw<?> d, Object ctx, int x, int y, int w, int h, Theme theme,
-                                  double opacity) {
+    public static <T> void cardShaded(GameDraw<T> d, T ctx, int x, int y, int w, int h, Theme theme,
+                                      double opacity) {
         int top = theme.panel(Math.min(0.95, opacity + 0.06));
         int bottom = theme.panel(Math.max(0.2, opacity - 0.06));
         if (h > 2) d.gradient(ctx, x + 1, y + 1, x + w - 1, y + h - 1, top, bottom);
@@ -43,8 +43,8 @@ public final class Panels {
      * Горизонтальная полоска прогресса с «капсулой»: фон, заливка и светлый
      * блик сверху. Возвращает ширину заливки — удобно писать поверх.
      */
-    public static int bar(GameDraw<?> d, Object ctx, int x, int y, int w, int h,
-                          double value, int track, int fill, int shine) {
+    public static <T> int bar(GameDraw<T> d, T ctx, int x, int y, int w, int h,
+                              double value, int track, int fill, int shine) {
         int v = (int) Math.round(Math.max(0.0, Math.min(1.0, value)) * w);
         d.fill(ctx, x, y, x + w, y + h, track);
         if (v > 0) {

@@ -48,9 +48,10 @@ public final class WorldFx {
         TextRenderer text = mc.textRenderer;
         Theme theme = Theme.of(cfg);
 
-        if (cfg.hitRange) hitRange(mc, buffer, matrix, theme, tickDelta);
-        if (cfg.trajectory) trajectory(mc, buffer, matrix, theme);
-        if (cfg.blockOutline) blockOutline(mc, buffer, matrix, theme);
+        MatrixStack.Entry entry = matrices.peek();
+        if (cfg.hitRange) hitRange(mc, buffer, entry, theme, tickDelta);
+        if (cfg.trajectory) trajectory(mc, buffer, entry, theme);
+        if (cfg.blockOutline) blockOutline(mc, buffer, entry, theme);
         typed.draw(lines);
 
         if (cfg.damageNumbers) numbers(mc, matrices, text, cam);
@@ -58,18 +59,18 @@ public final class WorldFx {
     }
 
     /** Кольцо на земле: радиус удара вокруг игрока, цвет — по здоровью игрока. */
-    private static void hitRange(MinecraftClient mc, VertexConsumer buffer, Matrix4f matrix,
+    private static void hitRange(MinecraftClient mc, VertexConsumer buffer, MatrixStack.Entry entry,
                                  Theme theme, float tickDelta) {
         double reach = 3.0;
         double y = mc.player.getY() + 0.05;
         double cx = mc.player.prevX + (mc.player.getX() - mc.player.prevX) * tickDelta;
         double cz = mc.player.prevZ + (mc.player.getZ() - mc.player.prevZ) * tickDelta;
         int color = Panels.alpha(0xFF000000 | (theme.accent & 0xFFFFFF), 0.55);
-        ring(buffer, matrix, cx, y, cz, reach, color);
+        ring(buffer, entry, cx, y, cz, reach, color);
     }
 
     /** Траектория предмета в руке: точки по той же формуле, что у сервера. */
-    private static void trajectory(MinecraftClient mc, VertexConsumer buffer, Matrix4f matrix, Theme theme) {
+    private static void trajectory(MinecraftClient mc, VertexConsumer buffer, MatrixStack.Entry entry, Theme theme) {
         var stack = mc.player.getMainHandStack();
         var item = stack.getItem();
         if (!(item instanceof BowItem) && !(item instanceof CrossbowItem)
@@ -95,7 +96,7 @@ public final class WorldFx {
             y += vy * 0.05;
             z += vz * 0.05;
             if (i % 2 == 0) {
-                segment(buffer, matrix, px, py, pz, x, y, z, color);
+                segment(buffer, entry, px, py, pz, x, y, z, color);
             }
             px = x;
             py = y;
@@ -105,24 +106,24 @@ public final class WorldFx {
     }
 
     /** Рамка блока под прицелом: четыре ребра верхней грани. */
-    private static void blockOutline(MinecraftClient mc, VertexConsumer buffer, Matrix4f matrix, Theme theme) {
+    private static void blockOutline(MinecraftClient mc, VertexConsumer buffer, MatrixStack.Entry entry, Theme theme) {
         if (!(mc.crosshairTarget instanceof BlockHitResult hit)) return;
         Box box = mc.world.getBlockState(hit.getBlockPos()).getOutlineShape(mc.world, hit.getBlockPos())
                 .getBoundingBox().offset(hit.getBlockPos()).expand(0.002);
         int color = Panels.alpha(theme.accent, 0.9);
         double x0 = box.minX, y0 = box.minY, z0 = box.minZ, x1 = box.maxX, y1 = box.maxY, z1 = box.maxZ;
-        segment(buffer, matrix, x0, y0, z0, x1, y0, z0, color);
-        segment(buffer, matrix, x1, y0, z0, x1, y0, z1, color);
-        segment(buffer, matrix, x1, y0, z1, x0, y0, z1, color);
-        segment(buffer, matrix, x0, y0, z1, x0, y0, z0, color);
-        segment(buffer, matrix, x0, y1, z0, x1, y1, z0, color);
-        segment(buffer, matrix, x1, y1, z0, x1, y1, z1, color);
-        segment(buffer, matrix, x1, y1, z1, x0, y1, z1, color);
-        segment(buffer, matrix, x0, y1, z1, x0, y1, z0, color);
-        segment(buffer, matrix, x0, y0, z0, x0, y1, z0, color);
-        segment(buffer, matrix, x1, y0, z0, x1, y1, z0, color);
-        segment(buffer, matrix, x1, y0, z1, x1, y1, z1, color);
-        segment(buffer, matrix, x0, y0, z1, x0, y1, z1, color);
+        segment(buffer, entry, x0, y0, z0, x1, y0, z0, color);
+        segment(buffer, entry, x1, y0, z0, x1, y0, z1, color);
+        segment(buffer, entry, x1, y0, z1, x0, y0, z1, color);
+        segment(buffer, entry, x0, y0, z1, x0, y0, z0, color);
+        segment(buffer, entry, x0, y1, z0, x1, y1, z0, color);
+        segment(buffer, entry, x1, y1, z0, x1, y1, z1, color);
+        segment(buffer, entry, x1, y1, z1, x0, y1, z1, color);
+        segment(buffer, entry, x0, y1, z1, x0, y1, z0, color);
+        segment(buffer, entry, x0, y0, z0, x0, y1, z0, color);
+        segment(buffer, entry, x1, y0, z0, x1, y1, z0, color);
+        segment(buffer, entry, x1, y0, z1, x1, y1, z1, color);
+        segment(buffer, entry, x0, y0, z1, x0, y1, z1, color);
     }
 
     /** Числа урона: экранная позиция считается через матрицы камеры. */
@@ -151,19 +152,19 @@ public final class WorldFx {
 
     // ---------- линии ----------
 
-    private static void ring(VertexConsumer buffer, Matrix4f matrix, double cx, double y, double cz,
+    private static void ring(VertexConsumer buffer, MatrixStack.Entry entry, double cx, double y, double cz,
                              double radius, int color) {
         int steps = 48;
         for (int i = 0; i < steps; i++) {
             double a0 = (Math.PI * 2 * i) / steps;
             double a1 = (Math.PI * 2 * (i + 1)) / steps;
-            segment(buffer, matrix,
+            segment(buffer, entry,
                     cx + Math.cos(a0) * radius, y, cz + Math.sin(a0) * radius,
                     cx + Math.cos(a1) * radius, y, cz + Math.sin(a1) * radius, color);
         }
     }
 
-    private static void segment(VertexConsumer buffer, Matrix4f matrix,
+    private static void segment(VertexConsumer buffer, MatrixStack.Entry entry,
                                 double x0, double y0, double z0, double x1, double y1, double z1, int argb) {
         float dx = (float) (x1 - x0), dy = (float) (y1 - y0), dz = (float) (z1 - z0);
         float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -171,8 +172,9 @@ public final class WorldFx {
         dx /= len;
         dy /= len;
         dz /= len;
-        buffer.vertex(matrix, (float) x0, (float) y0, (float) z0).color(argb).normal(dx, dy, dz);
-        buffer.vertex(matrix, (float) x1, (float) y1, (float) z1).color(argb).normal(dx, dy, dz);
+        Matrix4f matrix = entry.getPositionMatrix();
+        buffer.vertex(matrix, (float) x0, (float) y0, (float) z0).color(argb).normal(entry, dx, dy, dz);
+        buffer.vertex(matrix, (float) x1, (float) y1, (float) z1).color(argb).normal(entry, dx, dy, dz);
     }
 
     /** Дополнительные сведения для отладки наведения: кого видит игрок сейчас. */

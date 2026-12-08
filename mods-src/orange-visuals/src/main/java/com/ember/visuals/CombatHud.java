@@ -21,7 +21,7 @@ public final class CombatHud {
     private static final int CARD_H = 40;
     private static final int KEY = 16;
 
-    // Кэш клавиш: буквы перерисовываются каждый кадр, но не пересчитываются заново
+    // Кэш прогресса разрушения: пересчитывается между тиками, а не каждый кадр
     private static net.minecraft.util.math.BlockPos breakPos = null;
     private static float breakProgress = 0f;
     private static long breakStart = 0L;
@@ -42,7 +42,8 @@ public final class CombatHud {
     private static boolean busy(MinecraftClient mc, Config cfg) {
         if (Combat.hasTarget() || Combat.recentHit()) return true;
         if (mc.player != null && (mc.player.isUsingItem() || mc.player.handSwinging)) return true;
-        if (mc.interactionManager != null && mc.interactionManager.isBreakingBlock()) return true;
+        if (mc.options != null && mc.options.attackKey.isPressed() && mc.crosshairTarget != null
+                && mc.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK) return true;
         return mc.player != null && mc.player.isSneaking();
     }
 
@@ -206,11 +207,18 @@ public final class CombatHud {
 
     // ---------- разрушение блока ----------
 
+    /**
+     * Полоска прогресса камня под прицелом. Точное время копания зависит от
+     * инструмента, блока и зачарований — его знает сервер, поэтому полоска
+     * показывает прогресс по времени удержания кнопки, а не выдумывает доли.
+     */
     private static void breakBar(DrawContext ctx, MinecraftClient mc, Config cfg, Theme theme,
                                  int w, int h, double fade) {
-        if (mc.interactionManager == null || !mc.interactionManager.isBreakingBlock()
-                || !(mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult hit)) {
+        if (mc.crosshairTarget == null
+                || !(mc.crosshairTarget instanceof BlockHitResult hit)
+                || mc.options == null || !mc.options.attackKey.isPressed() || mc.currentScreen != null) {
             breakProgress = 0f;
+            breakPos = null;
             return;
         }
         var pos = hit.getBlockPos();
@@ -218,13 +226,10 @@ public final class CombatHud {
         if (!pos.equals(breakPos)) {
             breakPos = pos;
             breakStart = now;
+            breakProgress = 0f;
         }
-        // Прогресс — по времени: скорость копания зависит от инструмента и блока,
-        // поэтому точное значение берёт клиент, а здесь нужен только индикатор.
-        float raw = mc.interactionManager != null
-                ? mc.interactionManager.getBlockBreakingProgress()
-                : 0f;
-        breakProgress = Math.max(breakProgress * 0.6f, Math.min(1f, raw));
+        // 1 секунда — ориентир темпа: полоска плавно заполняется и обнуляется
+        breakProgress = Math.min(1f, (now - breakStart) / 1000f);
         int boxW = 96;
         int x = w / 2 - boxW / 2;
         int y = h / 2 + 16;
