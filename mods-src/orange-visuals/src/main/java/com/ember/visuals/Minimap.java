@@ -1,15 +1,12 @@
 package com.ember.visuals;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
@@ -29,20 +26,13 @@ public final class Minimap {
     private static final Identifier MASK_ID = Identifier.of("orangevisuals", "minimap_mask");
     private static final TerrainMap MAP = new TerrainMap(Identifier.of("orangevisuals", "minimap"));
 
-    // ARGB для ctx.fill
-    private static final int PANEL = 0xE6050B1A;
-    private static final int ACCENT = 0xFFFF7100;
-    private static final int EDGE = 0x66FF7100;
-    private static final int TEXT = 0xFFF2F2F2;
-    private static final int MUTED = 0xFF8FA3C7;
     private static final int DARK = 0xFF050B1A;
+    /** Текущая тема: цвета рамки и подписей берутся оттуда, маска перестраивается при смене. */
+    private static Theme theme = null;
+    private static final GameDraw<DrawContext> D = GameDrawModernCompat.INSTANCE;
     private static final int PAD = 3;
     private static final int HEAD_H = 11;
     private static final int FOOT_H = 11;
-
-    // Тот же порядок каналов, что у NativeImage.setColor (ABGR)
-    private static final int PANEL_ABGR = 0xE61A0B05;
-    private static final int ACCENT_ABGR = 0xFF0071FF;
 
     private static final int IDLE_BUDGET = 120;   // пикселей в тик, когда карта стоит
     private static final int MOVED_BUDGET = 700;  // пикселей в тик, когда игрок движется
@@ -53,12 +43,11 @@ public final class Minimap {
     private static final int KEY_M = GLFW.GLFW_KEY_M;
     private static final int KEY_LBRACKET = GLFW.GLFW_KEY_LEFT_BRACKET;
     private static final int KEY_RBRACKET = GLFW.GLFW_KEY_RIGHT_BRACKET;
-    private static final int KEY_B = GLFW.GLFW_KEY_B;
-    private static final int KEY_N = GLFW.GLFW_KEY_N;
-    private static final boolean[] WAS = new boolean[5];   // M, [, ], B, N
+    private static final boolean[] WAS = new boolean[5];   // M, [, ], метка, полная карта
 
     private static NativeImageBackedTexture mask;
     private static int maskSize = 0;
+    private static int maskTheme = 0;
 
     private static int tickCount = 0;
     private static String biome = "";
@@ -108,13 +97,14 @@ public final class Minimap {
                 InputUtil.isKeyPressed(h, KEY_M),
                 InputUtil.isKeyPressed(h, KEY_LBRACKET),
                 InputUtil.isKeyPressed(h, KEY_RBRACKET),
-                InputUtil.isKeyPressed(h, KEY_B),
-                InputUtil.isKeyPressed(h, KEY_N),
+                InputUtil.isKeyPressed(h, cfg.waypointKey),
+                InputUtil.isKeyPressed(h, cfg.mapKey),
         };
         boolean changed = false;
         if (now[0] && !WAS[0]) { cfg.minimap = !cfg.minimap; changed = true; }
-        if (now[1] && !WAS[1]) { cfg.minimapSize -= 16; changed = true; }
-        if (now[2] && !WAS[2]) { cfg.minimapSize += 16; changed = true; }
+        int step = Math.max(4, cfg.minimapZoomStep);
+        if (now[1] && !WAS[1]) { cfg.minimapSize -= step; changed = true; }
+        if (now[2] && !WAS[2]) { cfg.minimapSize += step; changed = true; }
         if (now[3] && !WAS[3] && mc.player != null && mc.world != null) addWaypointHere(mc);
         if (now[4] && !WAS[4] && mc.player != null) mc.setScreen(new FullMapScreen());
         System.arraycopy(now, 0, WAS, 0, WAS.length);
@@ -186,17 +176,16 @@ public final class Minimap {
         int y = bx0[1];
         int boxW = bx0[2];
         int boxH = bx0[3];
-        TextRenderer tr = mc.textRenderer;
-
-        drawFrame(ctx, x, y, boxW, boxH);
+        theme = Theme.of(cfg);
+        drawFrame(ctx, x, y, boxW, boxH, theme);
 
         // Заголовок: название биома (обрезка по ширине только когда биом или ширина поменялись)
         if (!biome.equals(lastBiomeForTitle) || boxW - 8 != lastTitleWidth) {
             lastBiomeForTitle = biome;
             lastTitleWidth = boxW - 8;
-            title = biome.isEmpty() ? "КАРТА" : tr.trimToWidth(biome.toUpperCase(), boxW - 8);
+            title = biome.isEmpty() ? "КАРТА" : D.trim(biome.toUpperCase(), boxW - 8);
         }
-        ctx.drawTextWithShadow(tr, title, x + 4, y + 3, ACCENT);
+        D.text(ctx, title, x + 4, y + 3, theme.accent);
 
         int mx = x + PAD;
         int my = y + PAD + HEAD_H;
@@ -211,54 +200,53 @@ public final class Minimap {
 
         double ang = cfg.minimapRotate ? rotationAngle(mc.player.getYaw()) : 0.0;
 
-        ctx.enableScissor(mx, my, mx + d, my + d);
-        MatrixStack m = ctx.getMatrices();
-        m.push();
-        if (ang != 0.0) {
-            m.translate(cxS, cyS, 0);
-            m.multiply(RotationAxis.POSITIVE_Z.rotation((float) ang));
-            m.translate(-cxS, -cyS, 0);
-        }
+        D.scissor(ctx, true, mx, my, mx + d, my + d);
+        D.push(ctx);
+        if (ang != 0.0) D.rotate(ctx, (float) Math.toDegrees(ang), (float) cxS, (float) cyS);
         MAP.draw(ctx, x0, y0, ppb);
         drawWaypoints(ctx, mc, cxS, cyS, ppb, radius - 4, px, pz);
-        m.pop();
-        ctx.disableScissor();
+        D.pop(ctx);
+        D.scissor(ctx, false, 0, 0, 0, 0);
 
         if (cfg.minimapRound) {
-            ensureMask(d);
-            ctx.drawTexture(MASK_ID, mx, my, 0, 0, d, d, d, d);
+            ensureMask(d, theme);
+            D.texture(ctx, MASK_ID, mx, my, d, d, 0, 0, d, d, d, d);
         }
 
         // Точка в центре: всегда, поверх карты, не вращается
         int ix = (int) Math.round(cxS);
         int iy = (int) Math.round(cyS);
         disc(ctx, ix, iy, 4, DARK);
-        disc(ctx, ix, iy, 2, ACCENT);
+        disc(ctx, ix, iy, 2, theme.accent);
 
         // Север: при повороте метка стоит на краю в направлении севера
-        int nx = (int) Math.round(cxS + Math.sin(ang) * (radius - 8));
-        int ny = (int) Math.round(cyS - Math.cos(ang) * (radius - 8));
-        ctx.drawCenteredTextWithShadow(tr, "N", nx, ny - 4, ACCENT);
+        if (cfg.minimapNorthLock) {
+            int nx = (int) Math.round(cxS + Math.sin(ang) * (radius - 8));
+            int ny = (int) Math.round(cyS - Math.cos(ang) * (radius - 8));
+            D.textCentered(ctx, "N", nx, ny - 4, theme.accent);
+        }
 
         // Линейка масштаба внизу по центру (не попадает в угол круглой карты)
         int blocks = s >= 128 ? 16 : 8;
         int barLen = (int) Math.round(blocks * ppb);
         int bx = mx + d / 2 - barLen / 2;
         int byy = my + d - 6;
-        ctx.fill(bx - 1, byy - 1, bx + barLen + 1, byy + 2, 0xB0050B1A);
-        ctx.fill(bx, byy, bx + barLen, byy + 1, TEXT);
-        ctx.drawCenteredTextWithShadow(tr, blocks + " бл", mx + d / 2, byy - 10, TEXT);
+        D.fill(ctx, bx - 1, byy - 1, bx + barLen + 1, byy + 2, 0xB0050B1A);
+        D.fill(ctx, bx, byy, bx + barLen, byy + 1, theme.text);
+        D.textCentered(ctx, blocks + " бл", mx + d / 2, byy - 10, theme.text);
 
         // Подвал: координаты
-        String coords = "X " + mc.player.getBlockX() + "  Y " + mc.player.getBlockY() + "  Z " + mc.player.getBlockZ();
-        ctx.drawCenteredTextWithShadow(tr, coords, x + boxW / 2, my + d + 2, MUTED);
+        if (cfg.minimapCoords) {
+            String coords = "X " + mc.player.getBlockX() + "  Y " + mc.player.getBlockY() + "  Z " + mc.player.getBlockZ();
+            D.textCentered(ctx, coords, x + boxW / 2, my + d + 2, theme.muted);
+        }
     }
 
     /** Закрашенный круг по строкам (без текстур) */
     static void disc(DrawContext ctx, int cx, int cy, int r, int color) {
         for (int dy = -r; dy <= r; dy++) {
             int hw = (int) Math.round(Math.sqrt((double) r * r - (double) dy * dy));
-            ctx.fill(cx - hw, cy + dy, cx + hw + 1, cy + dy + 1, color);
+            D.fill(ctx, cx - hw, cy + dy, cx + hw + 1, cy + dy + 1, color);
         }
     }
 
@@ -276,35 +264,56 @@ public final class Minimap {
             }
             int sx = (int) Math.round(cxS + dx);
             int sy = (int) Math.round(cyS + dz);
-            ctx.fill(sx - 3, sy - 3, sx + 3, sy + 3, DARK);
-            ctx.fill(sx - 2, sy - 2, sx + 2, sy + 2, p.color);
+            D.fill(ctx, sx - 3, sy - 3, sx + 3, sy + 3, DARK);
+            D.fill(ctx, sx - 2, sy - 2, sx + 2, sy + 2, p.color);
+            if (OrangeVisualsClient.CONFIG.minimapWaypointLabels) {
+                D.text(ctx, p.name, sx + 5, sy - 4, p.color);
+            }
         }
     }
 
-    private static void drawFrame(DrawContext ctx, int x, int y, int boxW, int boxH) {
-        ctx.fill(x, y, x + boxW, y + boxH, PANEL);
-        ctx.fill(x, y, x + boxW, y + 1, EDGE);
-        ctx.fill(x, y + boxH - 1, x + boxW, y + boxH, EDGE);
-        ctx.fill(x, y, x + 1, y + boxH, EDGE);
-        ctx.fill(x + boxW - 1, y, x + boxW, y + boxH, EDGE);
+    private static void drawFrame(DrawContext ctx, int x, int y, int boxW, int boxH, Theme theme) {
+        int PANEL = theme.panel(OrangeVisualsClient.CONFIG.hudBackground);
+        int ACCENT = theme.accent;
+        int EDGE = theme.accent & 0x66FFFFFF;
+        D.fill(ctx, x, y, x + boxW, y + boxH, PANEL);
+        D.fill(ctx, x, y, x + boxW, y + 1, EDGE);
+        D.fill(ctx, x, y + boxH - 1, x + boxW, y + boxH, EDGE);
+        D.fill(ctx, x, y, x + 1, y + boxH, EDGE);
+        D.fill(ctx, x + boxW - 1, y, x + boxW, y + boxH, EDGE);
         int corner = 8;
-        ctx.fill(x, y, x + corner, y + 2, ACCENT);
-        ctx.fill(x, y, x + 2, y + corner, ACCENT);
-        ctx.fill(x + boxW - corner, y, x + boxW, y + 2, ACCENT);
-        ctx.fill(x + boxW - 2, y, x + boxW, y + corner, ACCENT);
-        ctx.fill(x, y + boxH - 2, x + corner, y + boxH, ACCENT);
-        ctx.fill(x, y + boxH - corner, x + 2, y + boxH, ACCENT);
-        ctx.fill(x + boxW - corner, y + boxH - 2, x + boxW, y + boxH, ACCENT);
-        ctx.fill(x + boxW - 2, y + boxH - corner, x + boxW, y + boxH, ACCENT);
+        D.fill(ctx, x, y, x + corner, y + 2, ACCENT);
+        D.fill(ctx, x, y, x + 2, y + corner, ACCENT);
+        D.fill(ctx, x + boxW - corner, y, x + boxW, y + 2, ACCENT);
+        D.fill(ctx, x + boxW - 2, y, x + boxW, y + corner, ACCENT);
+        D.fill(ctx, x, y + boxH - 2, x + corner, y + boxH, ACCENT);
+        D.fill(ctx, x, y + boxH - corner, x + 2, y + boxH, ACCENT);
+        D.fill(ctx, x + boxW - corner, y + boxH - 2, x + boxW, y + boxH, ACCENT);
+        D.fill(ctx, x + boxW - 2, y + boxH - corner, x + boxW, y + boxH, ACCENT);
     }
 
     /** Маска круглой формы: вне круга — панель, по краю — акцентное кольцо, внутри — прозрачно. Строится один раз на размер. */
-    private static void ensureMask(int d) {
-        if (mask != null && maskSize == d) return;
+    private static void ensureMask(int d, Theme theme) {
+        if (mask != null && maskSize == d && maskTheme == theme.accent) return;
+        maskTheme = theme.accent;
+//#if mc125
+        // 1.21.5: конструктор принимает NativeImage, размеры задаются ею
+        NativeImageBackedTexture fresh = new NativeImageBackedTexture(() -> "orangevisuals-map", new NativeImage(d, d, false));
+//#else
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(d, d, true);
+//#endif
         fresh.setFilter(false, false);
         NativeImage img = fresh.getImage();
         if (img != null) {
+//#if mc125
+            // 1.21.5: пиксели ARGB, запись через setColor(x, y, argb).
+            // (упакованные setPixel/getPixel появились в 1.21.8)
+            int panelAbgr = theme.panel(0.9);
+            int accentAbgr = theme.accent;
+//#else
+            int panelAbgr = abgr(theme.panel(0.9));
+            int accentAbgr = abgr(theme.accent);
+//#endif
             double r = d / 2.0;
             for (int yy = 0; yy < d; yy++) {
                 for (int xx = 0; xx < d; xx++) {
@@ -312,10 +321,18 @@ public final class Minimap {
                     double dy = yy + 0.5 - r;
                     double dist = Math.sqrt(dx * dx + dy * dy);
                     int c;
-                    if (dist > r) c = PANEL_ABGR;
-                    else if (dist > r - 1.5) c = ACCENT_ABGR;
+                    if (dist > r) c = panelAbgr;
+                    else if (dist > r - 1.5) c = accentAbgr;
                     else c = 0;
+//#if mc125
                     img.setColor(xx, yy, c);
+//#else
+//#if mc124
+                    img.setColorArgb(xx, yy, c);
+//#else
+                    img.setColor(xx, yy, c);
+//#endif
+//#endif
                 }
             }
         }
@@ -325,6 +342,11 @@ public final class Minimap {
         maskSize = d;
         MinecraftClient.getInstance().getTextureManager().registerTexture(MASK_ID, fresh);
         if (old != null) old.close();
+    }
+
+    /** Переставляет каналы ARGB → ABGR, как ждёт NativeImage.setColor. */
+    static int abgr(int argb) {
+        return (argb & 0xFF00FF00) | ((argb & 0xFF) << 16) | ((argb >> 16) & 0xFF);
     }
 
     /** Освобождает текстуры миникарты и маски (вызывается при выгрузке). */

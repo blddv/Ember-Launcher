@@ -1,10 +1,31 @@
 plugins {
-    id 'fabric-loom' version '1.7.4'
+    // Версию Loom подменяет settings.gradle по -Ploom_version: у 1.21.6+
+    // своя линия Loom, у 1.21.1–1.21.5 — 1.10.1 (см. versions/*.properties).
+    id 'fabric-loom' version '1.10.1'
     id 'maven-publish'
 }
 
 version = project.mod_version
 group = project.maven_group
+
+// Стек рендера 1.20.1: HUD рисуется через VertexConsumerProvider, а не DrawContext.
+def legacy = (project.findProperty('legacy') ?: 'false').toString() == 'true'
+// Java 17 нужна для 1.20.1: Loom 1.7 отвергает class-файлы версии 21 при старых MC.
+def javaRelease = (project.findProperty('release') ?: '21').toInteger()
+// API текстур менялся дважды: в 1.21.4 цвета пикселей стали ARGB
+// (setColorArgb/getColorArgb), в 1.21.5 — упакованные пиксели (setPixel/getPixel)
+// и drawTexture с фабрикой слоя. Такие места помечены в коде //#if mc124 / mc125,
+// и препроцессор оставляет ветку, подходящую собираемой версии.
+def flags = [
+    mc124: (project.findProperty('mc124') ?: 'false').toString() == 'true',
+    mc125: (project.findProperty('mc125') ?: 'false').toString() == 'true',
+    // 1.21.6+ отдали GUI на GuiRenderState: Matrix3x2fStack и RenderPipeline
+    mc126: (project.findProperty('mc126') ?: 'false').toString() == 'true',
+    // 1.20.x: мирового слоя нет, его файлы исключены из сборки — регистрацию
+    // события нужно прятать препроцессором, иначе javac не найдёт класс.
+    legacy: legacy,
+]
+println "Orange Visuals: Minecraft ${project.minecraft_version}, ветки ${flags.findAll { it.value }*.key ?: ['default']}"
 
 base {
     archivesName = project.archives_base_name
@@ -28,6 +49,51 @@ dependencies {
     include "org.jcraft:jorbis:0.0.17"
 }
 
+// Исходники совместимости: для 1.20.1 подменяют HUD, миксины и отрисовку общего слоя.
+sourceSets {
+    main {
+        if (legacy) {
+            java {
+                srcDir 'src/legacy/java'
+                exclude 'com/ember/visuals/*Compat.java'
+            }
+            resources {
+                srcDir 'src/legacy/resources'
+            }
+        }
+    }
+    // Совместимость 1.20.x: отдельный набор компилируется только для legacy-профиля,
+    // иначе на 1.21 его старый API (VertexConsumerProvider без DrawContext) ломает сборку.
+    if (legacy) {
+        legacyCompat {
+            java {
+                srcDir 'src/legacy/java'
+                include 'com/ember/visuals/*Compat.java'
+            }
+            compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        }
+    }
+}
+
+if (legacy) {
+    // Профиль 1.20.1: общий слой использует затенение, а не DrawContext.
+    sourceSets.main.java.exclude 'com/ember/visuals/HudOverlay.java'
+    // Боевые панели и мировой слой рисуются через DrawContext — в 1.20.x у них
+    // свой слой, поэтому в legacy-профиль они не входят (как и HUD с картой).
+    sourceSets.main.java.exclude 'com/ember/visuals/CombatHud.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/WorldFx.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/Crosshair.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/GameDraw.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/mixin/*.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/TerrainMap.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/Minimap.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/MinimapResizeScreen.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/MapSettingsScreen.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/FullMapScreen.java'
+    sourceSets.main.java.exclude 'com/ember/visuals/OrangeScreen.java'
+    sourceSets.legacyCompat.java.exclude 'com/ember/visuals/GameDrawCompat.java'
+}
+
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
@@ -35,13 +101,58 @@ processResources {
     }
 }
 
+// Мини-препроцессор для двух вариантов API: файлы .java обрабатываются до javac,
+// строки с //#if mc124 / //#if mc125 / //#if !mc124 оставляют только подходящую ветку.
+tasks.register('preprocessSources') {
+    def srcDir = file('src/main/java')
+    def outDir = file("$buildDir/preprocessed/src/main/java")
+    def useNew = flags
+    inputs.dir(srcDir)
+    inputs.property('useNew', useNew)
+    outputs.dir(outDir)
+    doLast {
+        outDir.deleteDir()
+        fileTree(srcDir).matching { include '**/*.java' }.each { file ->
+            def rel = srcDir.toPath().relativize(file.toPath()).toString()
+            def target = new File(outDir, rel)
+            target.parentFile.mkdirs()
+            def stack = []
+            def keep = true
+            def out = new StringBuilder()
+            file.eachLine('UTF-8') { line ->
+                // Пробел перед «!» допустим: //#if !legacy и //#if !mc126.
+                def m = line =~ /^\s*\/\/#if\s*(!?)\s*(\w+)\s*$/
+                def e = line =~ /^\s*\/\/#else\s*$/
+                def n = line =~ /^\s*\/\/#endif\s*$/
+                if (m.matches()) {
+                    def flag = useNew[m[0][2]] == true
+                    def value = (m[0][1] == '!') ? !flag : flag
+                    stack.add([parent: keep, value: value])
+                    keep = keep && value
+                } else if (e.matches() && stack) {
+                    def top = stack[stack.size() - 1]
+                    keep = top.parent && !top.value
+                } else if (n.matches() && stack) {
+                    keep = stack.remove(stack.size() - 1).parent
+                } else if (keep) {
+                    out.append(line).append('\n')
+                }
+            }
+            target.text = out.toString()
+        }
+    }
+}
+
+sourceSets.main.java.srcDirs = ["$buildDir/preprocessed/src/main/java"]
+compileJava.dependsOn preprocessSources
+
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
-    it.options.release = 21
+    it.options.release = javaRelease
 }
 
 java {
-    withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    // без withSourcesJar: исходники генерируются препроцессором, отдельный jar не нужен
+    sourceCompatibility = JavaVersion.toVersion(javaRelease)
+    targetCompatibility = JavaVersion.toVersion(javaRelease)
 }

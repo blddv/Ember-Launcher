@@ -3,7 +3,7 @@
   "id": "orangevisuals",
   "version": "${version}",
   "name": "Orange Visuals",
-  "description": "Orange Visuals: HUD, миникарта, полная карта (N) и метки, плавный зум (C), визуальные фильтры и музыкальный плеер в игре. Меню по R SHIFT (клавишу можно сменить в EMBER Launcher).",
+  "description": "Orange Visuals: темы оформления, HUD с 20+ элементами, миникарта и полная карта с метками, плавный зум, свой прицел, визуальные фильтры и музыкальный плеер. Меню по R SHIFT (клавишу можно сменить в EMBER Launcher).",
   "authors": ["EMBER"],
   "license": "MIT",
   "environment": "client",
@@ -13,7 +13,7 @@
   "mixins": ["orangevisuals.mixins.json"],
   "depends": {
     "fabricloader": ">=0.15.0",
-    "minecraft": "~1.21.1",
+    "minecraft": ">=1.21.1 <1.21.12",
     "java": ">=21",
     "fabric-api": "*"
   }
