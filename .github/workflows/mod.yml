@@ -19,8 +19,16 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      # Пробная матрица расширения: 1.21.5 (новый стек текстур) и 1.21.8
+      # (GuiRenderState, Loom 1.14, Gradle 9). После первого зелёного прогона
+      # сюда добавляются остальные профили из versions/targets.json.
       matrix:
-        target: ['1.21.4', '1.21.1']
+        include:
+          - { target: '1.21.4', gradle: '8.14' }
+          - { target: '1.21.1', gradle: '8.14' }
+          - { target: '1.21.5', gradle: '8.14' }
+          - { target: '1.21.8', gradle: '9.2' }
+          - { target: '1.21.11', gradle: '9.2' }
     name: Minecraft ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
@@ -32,9 +40,10 @@ jobs:
           distribution: temurin
           # Мод компилируется под Java 21 на всех версиях (release задаётся в профиле).
           java-version: '21'
+      # Gradle 8.14 — для Loom 1.10.1 (1.20.1–1.21.5). 1.21.6+ требует Gradle 9.
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.14'
+          gradle-version: ${{ matrix.gradle }}
       # check-mod.js читает готовый jar через adm-zip, поэтому зависимости нужны и здесь.
       # --ignore-scripts: postinstall Electron в CI не нужен и падает на TLS.
       - name: Install dependencies

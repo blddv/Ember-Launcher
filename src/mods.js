@@ -82,6 +82,8 @@ function initialConfig(cfg) {
     totems: cfg.totems, breakProgress: cfg.breakProgress, hitRange: cfg.hitRange,
     trajectory: cfg.trajectory, blockOutline: cfg.blockOutline,
     hitMarker: cfg.hitMarker, crosshairMode: cfg.crosshairMode, hudFade: cfg.hudFade, fontShadow: cfg.fontShadow,
+    // 1.10.0: порядок боевых панелей HUD настраивается в лаунчере
+    panelOrder: cfg.panelOrder || 'keys,armor,totems',
   };
 }
 
@@ -134,6 +136,8 @@ async function syncOrangeVisuals(inst, report = () => {}) {
   // Клавиши задаются в лаунчере и применяются при каждом запуске; папку музыки тоже обновляем всегда
   const keys = { menuKey: cfg.menuKey, zoomKey: cfg.zoomKey, mapKey: cfg.mapKey, waypointKey: cfg.waypointKey,
     musicFolder: cfg.musicFolder || '', theme: cfg.theme,
+    // Порядок боевых панелей — часть настроек лаунчера, как и клавиши
+    panelOrder: cfg.panelOrder || 'keys,armor,totems',
     presenceEnabled: cfg.presenceEnabled === true, presenceUrl: cfg.presenceUrl || '' };
   const next = current ? { ...upgradeConfig(current), ...keys } : { ...initialConfig(cfg), ...keys };
   await fsp.writeFile(cfgFile, JSON.stringify(next, null, 2));

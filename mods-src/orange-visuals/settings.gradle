@@ -4,5 +4,15 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
+    // Версия Loom — часть профиля Minecraft, а не одна на все сборки:
+    // 1.21.1–1.21.5 собираются Loom 1.10.1 и Gradle 8.14, а 1.21.6+ требует
+    // Loom 1.14+ с Gradle 9: там другой GUI-стек (GuiRenderState).
+    // Скрипт сборки передаёт -Ploom_version, по умолчанию — стабильная 1.10.1.
+    def loomVersion = providers.gradleProperty('loom_version').getOrElse('1.10.1')
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == 'fabric-loom') useVersion(loomVersion)
+        }
+    }
 }
 rootProject.name = 'orange-visuals'

@@ -15,7 +15,9 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const project = path.join(root, 'mods-src', 'orange-visuals');
 const versionsDir = path.join(project, 'versions');
-const gradle = process.platform === 'win32' ? 'gradle.bat' : 'gradle';
+// Версию Gradle даёт окружение: 1.20.x–1.21.5 собираются на 8.14,
+// 1.21.6+ требует Gradle 9 (Loom 1.14+). CI выставляет нужную через setup-gradle.
+const gradle = process.env.GRADLE_CMD || (process.platform === 'win32' ? 'gradle.bat' : 'gradle');
 const shell = process.platform === 'win32';
 
 function readProperties(file) {
@@ -52,6 +54,7 @@ function targetProps(t) {
     // и 1.21.5 (setPixel/getPixel). В коде такие места помечены //#if mc124 / mc125.
     mc124: props.mc124 || 'false',
     mc125: props.mc125 || 'false',
+    loom_version: props.loom_version || '1.10.1',
   };
 }
 
@@ -68,6 +71,7 @@ let failed = false;
 for (const t of selected) {
   const p = targetProps(t);
   const args = ['--no-daemon', 'clean', 'build'];
+  // gradle_version — не свойство проекта: по нему выбирается сам Gradle
   for (const [key, value] of Object.entries(p)) args.push(`-P${key}=${value}`);
   args.push(`-Pmod_version=${version}`);
   console.log(`\n=== Orange Visuals ${version} · Minecraft ${p.minecraft_version} (${t.loader}) ===`);

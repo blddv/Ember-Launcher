@@ -99,6 +99,9 @@ public class Config {
     public int crosshairMode = 0;          // 0 — крестик, 1 — точка, 2 — круг
     public int hudFade = 0;                // 0 — заданный фон, 1 — фон гаснет, когда HUD спокоен
     public int fontShadow = 1;             // 0 — без тени, 1 — с тенью
+    // Порядок панелей правого столбца (клавиши, броня, тотемы) снизу вверх.
+    // Список через запятую задаётся в лаунчере; неизвестные имена пропускаются.
+    public String panelOrder = "keys,armor,totems";
 
     // Музыка в игре
     public boolean music = true;
@@ -162,6 +165,7 @@ public class Config {
         crosshairMode = Math.max(0, Math.min(2, crosshairMode));
         hudFade = Math.max(0, Math.min(1, hudFade));
         fontShadow = Math.max(0, Math.min(1, fontShadow));
+        if (panelOrder == null) panelOrder = "keys,armor,totems";
         if (schema < 3) schema = 3;
     }
 

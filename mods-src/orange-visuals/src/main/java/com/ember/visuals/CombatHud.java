@@ -10,9 +10,9 @@ import net.minecraft.util.hit.BlockHitResult;
  * Боевые панели HUD: карточка цели, серия попаданий, клавиши, броня,
  * тотемы и прогресс разрушения блока.
  *
- * Всё одним куском, потому что панели делят место на экране: карточка цели
- * прижимается к центру сверху, клавиши и броня — к правому нижнему углу,
- * серия — под прицелом.
+ * У каждой панели своё место, а порядок в правом столбце задаётся настройкой
+ * panelOrder («keys,armor,totems»): панели, которые рисуются в одном углу,
+ * не наезжают друг на друга, а идут стопкой снизу вверх.
  */
 public final class CombatHud {
     private static final GameDraw<DrawContext> D = GameDrawModernCompat.INSTANCE;
@@ -20,6 +20,7 @@ public final class CombatHud {
     private static final int CARD_W = 132;
     private static final int CARD_H = 40;
     private static final int KEY = 16;
+    private static final int GAP = 4;
 
     // Кэш прогресса разрушения: пересчитывается между тиками, а не каждый кадр
     private static net.minecraft.util.math.BlockPos breakPos = null;
@@ -32,10 +33,53 @@ public final class CombatHud {
         double fade = Panels.fade(cfg, busy(mc, cfg));
         if (cfg.targetHud) targetCard(ctx, mc, cfg, theme, w, fade);
         if (cfg.combo) combo(ctx, mc, cfg, theme, w, h, fade);
-        if (cfg.keystrokes) keys(ctx, mc, cfg, theme, w, h, fade);
-        if (cfg.armorHud) armor(ctx, mc, cfg, theme, w, h, fade);
-        if (cfg.totems) totemBox(ctx, mc, cfg, theme, w, h, fade);
+        // Панели правого столбца: снизу вверх, в порядке panelOrder
+        int y = h - 6;
+        for (String name : rightColumn(cfg)) {
+            switch (name) {
+                case "keys" -> { int ph = keysHeight(); y -= ph; keys(ctx, mc, cfg, theme, w, y, fade); }
+                case "armor" -> {
+                    int ph = armorHeight(mc);
+                    if (ph > 0) { y -= ph; armor(ctx, mc, cfg, theme, w, y, fade); } else continue;
+                }
+                case "totems" -> {
+                    if (Combat.totems(mc) == 0) continue;
+                    y -= 14; totemBox(ctx, mc, cfg, theme, w, y, fade);
+                }
+                default -> { }
+            }
+            y -= GAP;
+        }
         if (cfg.breakProgress) breakBar(ctx, mc, cfg, theme, w, h, fade);
+    }
+
+    /** Порядок панелей правого столбца из настройки: неизвестные имена отбрасываются. */
+    static java.util.List<String> rightColumn(Config cfg) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String raw = cfg.panelOrder == null ? "" : cfg.panelOrder;
+        for (String part : raw.split(",")) {
+            String name = part.trim().toLowerCase();
+            if ((name.equals("keys") && cfg.keystrokes) || (name.equals("armor") && cfg.armorHud)
+                    || (name.equals("totems") && cfg.totems)) {
+                if (!out.contains(name)) out.add(name);
+            }
+        }
+        // Панель включена, но потерялась в порядке — добавляем в конец
+        if (cfg.keystrokes && !out.contains("keys")) out.add("keys");
+        if (cfg.armorHud && !out.contains("armor")) out.add("armor");
+        if (cfg.totems && !out.contains("totems")) out.add("totems");
+        return out;
+    }
+
+    private static int keysHeight() { return (KEY + 2) * 4; }
+
+    private static int armorHeight(MinecraftClient mc) {
+        if (mc.player == null) return 0;
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        int rows = 0;
+        for (EquipmentSlot slot : slots) if (!mc.player.getEquippedStack(slot).isEmpty()) rows++;
+        if (!mc.player.getMainHandStack().isEmpty()) rows++;
+        return rows == 0 ? 0 : rows * 13 + 6;
     }
 
     /** HUD «спокоен», пока нет цели, удара и разрушения блока — тогда фон гаснет. */
@@ -53,7 +97,6 @@ public final class CombatHud {
         if (!Combat.hasTarget()) return;
         double s = Math.max(0.85, cfg.hudScale);
         int cardW = (int) (CARD_W * s);
-        int cardH = (int) (CARD_H * s);
         int x = w / 2 - cardW / 2;
         int y = 26;
 
@@ -113,12 +156,12 @@ public final class CombatHud {
     // ---------- клавиши ----------
 
     private static void keys(DrawContext ctx, MinecraftClient mc, Config cfg, Theme theme,
-                             int w, int h, double fade) {
+                             int w, int y, double fade) {
         var o = mc.options;
         if (o == null) return;
         int row = KEY + 2;
         int baseX = w - 6 - KEY * 3 - 4;
-        int baseY = h - 6 - row * 3 - 2;
+        int baseY = y;
 
         key(ctx, baseX + row, baseY, "W", o.forwardKey.isPressed(), theme, fade);
         key(ctx, baseX, baseY + row, "A", o.leftKey.isPressed(), theme, fade);
@@ -148,7 +191,7 @@ public final class CombatHud {
     // ---------- броня и предмет в руке ----------
 
     private static void armor(DrawContext ctx, MinecraftClient mc, Config cfg, Theme theme,
-                              int w, int h, double fade) {
+                              int w, int y, double fade) {
         if (mc.player == null) return;
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         String[] labels = {"ШЛЕМ", "БРОНЯ", "ШТАНЫ", "БОТЫ"};
@@ -161,7 +204,6 @@ public final class CombatHud {
         if (rows == 0) return;
         int boxH = rows * rowH + 6;
         int x = w - boxW - 6;
-        int y = h - 6 - boxH - (cfg.totems ? 24 : 0) - (cfg.keystrokes ? 56 : 0);
         Panels.card(D, ctx, x, y, boxW, boxH, theme, 0.78 * fade, true);
         int row = 0;
         for (int i = 0; i < slots.length; i++) {
@@ -194,13 +236,12 @@ public final class CombatHud {
     // ---------- тотемы ----------
 
     private static void totemBox(DrawContext ctx, MinecraftClient mc, Config cfg, Theme theme,
-                                 int w, int h, double fade) {
+                                 int w, int y, double fade) {
         int count = Combat.totems(mc);
         if (count == 0) return;
         String text = "ТОТЕМ " + count;
         int boxW = D.width(text) + 12;
         int x = w - boxW - 6;
-        int y = h - 6 - (cfg.keystrokes ? 56 : 0) - 18;
         Panels.card(D, ctx, x, y, boxW, 14, theme, 0.78 * fade, true);
         D.text(ctx, text, x + 6, y + 3, count <= 1 ? 0xFFFF9A6B : theme.text);
     }
@@ -232,7 +273,8 @@ public final class CombatHud {
         breakProgress = Math.min(1f, (now - breakStart) / 1000f);
         int boxW = 96;
         int x = w / 2 - boxW / 2;
-        int y = h / 2 + 16;
+        // Если карточка цели и серия уже заняли место под прицелом — опускаемся ниже
+        int y = h / 2 + (cfg.combo && Combat.combo() > 0 ? 40 : 16);
         Panels.card(D, ctx, x, y, boxW, 14, theme, 0.76 * fade, true);
         D.text(ctx, "БЛОК", x + 5, y + 3, theme.muted);
         Panels.bar(D, ctx, x + 32, y + 5, boxW - 38, 4, breakProgress, theme.panel(0.6),

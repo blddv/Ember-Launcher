@@ -113,6 +113,7 @@ const DEFAULTS = {
     crosshairMode: 0,       // 0 — крестик, 1 — точка, 2 — круг
     hudFade: 0,             // 0 — как задан, 1 — гаснет в покое
     fontShadow: 1,          // 0 — без тени, 1 — с тенью
+    panelOrder: 'keys,armor,totems', // порядок боевых панелей в правом столбце
   },
 };
 

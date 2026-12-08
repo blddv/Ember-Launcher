@@ -1,5 +1,6 @@
 plugins {
-    // Loom 1.10.1 + Gradle 8.14: один Loom на все поддерживаемые версии (1.21.1–1.21.5).
+    // Версию Loom подменяет settings.gradle по -Ploom_version: у 1.21.6+
+    // своя линия Loom, у 1.21.1–1.21.5 — 1.10.1 (см. versions/*.properties).
     id 'fabric-loom' version '1.10.1'
     id 'maven-publish'
 }
