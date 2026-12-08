@@ -210,7 +210,7 @@ EMB.views.settings = function viewSettings() {
       ${u.available ? `<div class="row" style="margin-top:12px">
         ${u.downloaded
           ? `<button class="btn primary" data-act="update-install">${EMB.icon('check')} ${EMB.esc(t((u.plan && u.plan.label) || 'Открыть файл обновления'))}</button>
-             <button class="btn" data-act="update-open">${EMB.icon('folder')} ${t('Показать файл')}</button>`
+             <button class="btn" data-act="update-open">${EMB.icon('folder')} ${t('Показать файл (открыть папку с обновлением)')}</button>`
           : `<button class="btn primary" data-act="update-download" ${u.downloading ? 'disabled' : ''}>${EMB.icon('download')} ${t('Скачать {v}', { v: EMB.esc(u.latest) })}</button>`}
         ${u.url ? `<a href="#" data-act="update-release">${t('Открыть релиз на GitHub')}</a>` : ''}
       </div>` : ''}

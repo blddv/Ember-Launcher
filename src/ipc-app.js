@@ -61,7 +61,20 @@ function registerAppIpc() {
     return true;
   });
 
-  ipcMain.handle('files:open', (_e, p) => shell.openPath(p));
+  // Файл показываем в файловом менеджере (showItemInFolder), а не «открываем»:
+  // openPath для AppImage/скрипта запускает его, а не открывает папку — на Linux
+  // такой запуск ещё и блокируется «security reasons». Папку открываем как раньше.
+  ipcMain.handle('files:open', (_e, p) => {
+    const target = String(p || '');
+    if (!target) return 'Путь не указан';
+    try {
+      if (fs.existsSync(target) && fs.statSync(target).isFile()) {
+        shell.showItemInFolder(target);
+        return '';
+      }
+    } catch (_) { /* ниже обычное открытие */ }
+    return shell.openPath(target);
+  });
   ipcMain.handle('shell:url', (_e, url) => shell.openExternal(url));
 
   ipcMain.handle('dialog:image', async () => {
