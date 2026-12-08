@@ -61,8 +61,12 @@ EMB.renderShell = function renderShell() {
         <span class="sb-credit">${t('Created by: BlaDDEv | SaBL team')}</span>
       </div>
     </footer>`;
-  // Режим раскладки — на корне: по нему CSS выбирает сетку с боковой колонкой
-  EMB.$('#app').dataset.nav = layout;
+  // Режим раскладки — классом на корне: по нему CSS выбирает сетку с боковой
+  // колонкой. Именно класс, а не data-атрибут: [data-nav] — это вкладки,
+  // и обработчик клика принял бы панель за навигацию.
+  const root = EMB.$('#app');
+  root.classList.remove('nav-top', 'nav-left');
+  root.classList.add(`nav-${layout}`);
   EMB.renderSidebarFoot();
 };
 

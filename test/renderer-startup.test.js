@@ -10,7 +10,7 @@ test('all scripts load in the same page and render without waiting for the netwo
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(x => x[1]);
   const elements = {};
   for (const id of ['app', 'sidebar-foot', 'view', 'busy', 'home-progress']) {
-    elements[id] = { innerHTML: '', textContent: '', dataset: {}, classList: { add() {}, toggle() {} }, scrollTop: 0 };
+    elements[id] = { innerHTML: '', textContent: '', dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, scrollTop: 0 };
   }
   const document = {
     documentElement: { lang: '' }, body: { classList: { add() {}, toggle() {} } },
@@ -68,7 +68,7 @@ test('launcher shell uses a top tab bar by default and keeps the sidebar as an o
   assert.match(shell, /class="statusbar"/);
   // Боковая колонка осталась как выбор пользователя: #app[data-nav="left"]
   assert.match(shell, /layout === 'left' \? `<aside class="sidebar">/);
-  assert.match(css, /#app\[data-nav="left"\]/);
+  assert.match(css, /#app\.nav-left/);
   assert.doesNotMatch(css, /grid-template-areas: "titlebar titlebar" "sidebar main"/);
   assert.match(css, /grid-template-areas: "bar" "main" "status"/);
   // Ни одна вкладка не спрятана во вложенном меню: все пункты в одном ряду

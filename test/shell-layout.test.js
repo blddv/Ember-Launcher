@@ -13,7 +13,13 @@ const store = fs.readFileSync(path.join(root, 'src/store.js'), 'utf8');
 const actions = fs.readFileSync(path.join(root, 'renderer/js/actions.js'), 'utf8');
 
 function renderLayout(layout) {
-  const win = { __app: { dataset: {}, innerHTML: '' } };
+  const classes = new Set();
+  const win = {
+    __app: {
+      dataset: {}, innerHTML: '',
+      classList: { add: c => classes.add(c), remove: (...list) => list.forEach(c => classes.delete(c)), contains: c => classes.has(c) },
+    },
+  };
   const ctx = {
     window: win,
     document: { querySelector: sel => (sel === '#app' ? win.__app : null) },
@@ -33,22 +39,25 @@ function renderLayout(layout) {
     EMB.renderSidebarFoot = () => {};`, ctx);
   vm.runInContext(shell, ctx);
   win.EMB.renderShell();
-  return { EMB: win.EMB, app: win.__app };
+  return { EMB: win.EMB, app: win.__app, classes };
 }
 
 test('по умолчанию вкладки сверху, боковой панели нет', () => {
-  const { EMB, app } = renderLayout('top');
+  const { EMB, app, classes } = renderLayout('top');
   assert.equal(EMB.navLayout(), 'top');
-  assert.equal(app.dataset.nav, 'top');
+  // раскладка — классом: data-nav зарезервирован под вкладки
+  assert.ok(classes.has('nav-top'));
+  assert.equal(app.dataset.nav, undefined);
   assert.match(app.innerHTML, /<nav class="topnav">\s*<button class="topnav-item active" data-nav="home"/);
   assert.doesNotMatch(app.innerHTML, /class="sidebar"/);
   assert.match(app.innerHTML, /data-act="nav-layout"/);
 });
 
 test('режим «слева» рисует боковую колонку с группами и подписями', () => {
-  const { EMB, app } = renderLayout('left');
+  const { EMB, app, classes } = renderLayout('left');
   assert.equal(EMB.navLayout(), 'left');
-  assert.equal(app.dataset.nav, 'left');
+  assert.ok(classes.has('nav-left'));
+  assert.ok(!classes.has('nav-top'));
   assert.match(app.innerHTML, /<aside class="sidebar">/);
   assert.match(app.innerHTML, /class="nav-label">Игра</);
   assert.match(app.innerHTML, /class="nav-item active" data-nav="home"/);
@@ -57,7 +66,7 @@ test('режим «слева» рисует боковую колонку с г
 });
 
 test('стили знают обе раскладки', () => {
-  assert.match(css, /#app\[data-nav="left"\]/);
+  assert.match(css, /#app\.nav-left/);
   assert.match(css, /\.sidebar \.nav-item\.active/);
 });
 

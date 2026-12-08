@@ -47,13 +47,12 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 }
 /* Раскладка «вкладки слева»: боковая колонка вместо навигации в верхней панели.
    Верхняя панель остаётся — в ней бренд и кнопки окна. */
-#app[data-nav="left"] {
+#app.nav-left {
   grid-template-rows: 52px 1fr 30px;
   grid-template-columns: 224px 1fr;
   grid-template-areas: "bar bar" "side main" "status status";
 }
-#app[data-nav="left"] .sidebar { grid-area: side; }
-#app[data-nav="left"] .lb-spacer { flex: 1; }
+#app.nav-left .sidebar { grid-area: side; }
 .lb-spacer { flex: 1; }
 
 .sidebar {
