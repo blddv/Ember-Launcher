@@ -87,9 +87,6 @@ EMB.ovSettingsHtml = function ovSettingsHtml(ov, context = {}) {
     </div>`;
   }).join('');
 
-  const targetCard = ov.targetHud ? `<div class="ov-target" title=""><b>${EMB.esc(ov.presenceEnabled ? '—' : '')}</b></div>` : '';
-  void targetCard;
-
   return `
         <div class="ov-grid">
           <div class="ov-col">
@@ -141,6 +138,14 @@ EMB.ovSettingsHtml = function ovSettingsHtml(ov, context = {}) {
               <input class="input" id="ov-presence-url" placeholder="https://ember-launcher-site.vercel.app/api/presence" value="${EMB.esc(ov.presenceUrl || '')}" spellcheck="false">
               <div class="hint">${t('На Vercel нужен адрес вида https://проект.vercel.app/api/presence: релей — это функция, а не сайт. Изменения — со следующего запуска игры.')}</div>
             </div>
+
+            <div class="ov-title" style="margin-top:16px">${t('Статистика и обращения')}</div>
+            ${toggle('usage', t('Отправлять статистику'), context.usageOn === true, t('Раз в две минуты уходят случайный идентификатор установки и флаги «играю» и «Orange Visuals включён». По умолчанию выключено'))}
+            <div class="hint">${t('Раз в две минуты уходит только случайный идентификатор установки и флаги «играю» и «Orange Visuals включён» — на сайт со счётчиками. Никаких аккаунтов, UUID и серверов. По умолчанию выключено.')}</div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn" data-act="open-stats-site">${EMB.icon('ext')} ${t('Открыть сайт и написать об ошибке')}</button>
+            </div>
+            <div class="hint">${t('Там же форма обращений: ответ администратора появится в списке и исчезнет через двое суток после ответа.')}</div>
           </div>
         </div>`;
 };
@@ -255,6 +260,13 @@ EMB.views.settings = function viewSettings() {
         ${sw('fullscreen', t('Полноэкранный режим'), t('Minecraft запускается на весь экран'), s.fullscreen)}
         ${sw('closeOnLaunch', t('Сворачивать лаунчер после запуска'), t('Окно лаунчера сворачивается, когда игра стартовала'), s.closeOnLaunch)}
         ${sw('animations', t('Анимации интерфейса'), t('Выключите, если лаунчер тормозит на слабом ПК'), s.animations)}
+        <div class="switch">
+          <div class="lbl"><b>${t('Вкладки лаунчера')}</b><span>${t('Сверху — как сейчас, слева — вертикальное меню')}</span></div>
+          <div class="row" style="gap:6px">
+            <button class="btn small ${EMB.navLayout() === 'top' ? 'primary' : ''}" data-act="nav-top">${t('Сверху')}</button>
+            <button class="btn small ${EMB.navLayout() === 'left' ? 'primary' : ''}" data-act="nav-left">${t('Слева')}</button>
+          </div>
+        </div>
         <div class="field"><label>${t('Ник в Minecraft на Rust')}</label>
           <input class="input" id="rustname" placeholder="${t('Игрок')}" maxlength="16" value="${EMB.esc(s.rustPlayerName || '')}">
           <div class="hint">${t('Подставляется при запуске Horizon и Rustcraft. Пусто — ник придумает сам движок. На Java-сборки не влияет.')}</div>
@@ -281,7 +293,7 @@ EMB.views.settings = function viewSettings() {
       <div class="card span-2">
         <h3>${t('Orange Visuals')} <small>${t('собственный мод EMBER · темы, HUD, карта, музыка')}</small></h3>
         ${ovStatus}
-${EMB.ovSettingsHtml(ov, { version })}
+${EMB.ovSettingsHtml(ov, { version, usageOn })}
       </div>
       <div class="card span-2">
         <h3>${t('Папка данных')} <small>${t('сборки, моды, миры, Java и библиотеки')}</small></h3>

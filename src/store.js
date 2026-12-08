@@ -19,6 +19,8 @@ const DEFAULTS = {
   rustPlayerName: '',       // ник в Minecraft на Rust (Horizon --name, Rustcraft)
   // Интерфейс
   animations: true,
+  // Раскладка навигации: 'top' — вкладки в верхней панели, 'left' — боковая колонка
+  navLayout: 'top',
   // Ключи и токены
   curseforgeKey: '',
   githubToken: '',          // необязательно: поднимает лимит GitHub API

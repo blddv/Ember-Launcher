@@ -41,9 +41,46 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   height: 100%;
   display: grid;
   grid-template-rows: 52px 1fr 30px;
+  grid-template-columns: 1fr;
   grid-template-areas: "bar" "main" "status";
   background: var(--navy-950);
 }
+/* Раскладка «вкладки слева»: боковая колонка вместо навигации в верхней панели.
+   Верхняя панель остаётся — в ней бренд и кнопки окна. */
+#app.nav-left {
+  grid-template-rows: 52px 1fr 30px;
+  grid-template-columns: 224px 1fr;
+  grid-template-areas: "bar bar" "side main" "status status";
+}
+#app.nav-left .sidebar { grid-area: side; }
+.lb-spacer { flex: 1; }
+
+.sidebar {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 12px 10px; min-height: 0; overflow-y: auto;
+  background: linear-gradient(180deg, var(--navy-900), var(--navy-950));
+  border-right: 1px solid rgba(255, 113, 0, .12);
+}
+.sidebar nav { display: flex; flex-direction: column; gap: 3px; }
+.sidebar .nav-label {
+  font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--muted); font-weight: 800; margin: 12px 8px 4px;
+}
+.sidebar .nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border: 0; border-radius: 10px;
+  background: transparent; color: #AAB6CF; font-size: 13px; font-weight: 700; text-align: left;
+  transition: background .16s, color .16s;
+}
+.sidebar .nav-item svg { width: 17px; height: 17px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.sidebar .nav-item:hover { background: var(--navy-800); color: var(--text); }
+.sidebar .nav-item.active {
+  color: #fff;
+  background: linear-gradient(90deg, rgba(255, 113, 0, .22), rgba(255, 113, 0, .05));
+  box-shadow: inset 0 0 0 1px rgba(255, 113, 0, .25);
+}
+.sidebar .nav-item.active svg { color: var(--orange); }
+.sidebar-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255, 113, 0, .12); }
 
 /* Верхняя панель */
 .launcher-bar {

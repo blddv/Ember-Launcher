@@ -10,7 +10,7 @@ test('all scripts load in the same page and render without waiting for the netwo
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(x => x[1]);
   const elements = {};
   for (const id of ['app', 'sidebar-foot', 'view', 'busy', 'home-progress']) {
-    elements[id] = { innerHTML: '', textContent: '', classList: { add() {}, toggle() {} }, scrollTop: 0 };
+    elements[id] = { innerHTML: '', textContent: '', dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, scrollTop: 0 };
   }
   const document = {
     documentElement: { lang: '' }, body: { classList: { add() {}, toggle() {} } },
@@ -57,7 +57,7 @@ test('all scripts load in the same page and render without waiting for the netwo
   assert.match(global.EMB.views.settings(), /Обычный/);
 });
 
-test('launcher shell uses a top tab bar and a status bar instead of the old sidebar', () => {
+test('launcher shell uses a top tab bar by default and keeps the sidebar as an option', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
@@ -66,7 +66,9 @@ test('launcher shell uses a top tab bar and a status bar instead of the old side
   assert.match(shell, /class="launcher-bar"/);
   assert.match(shell, /class="topnav"/);
   assert.match(shell, /class="statusbar"/);
-  assert.doesNotMatch(shell, /class="sidebar"/);
+  // Боковая колонка осталась как выбор пользователя: #app[data-nav="left"]
+  assert.match(shell, /layout === 'left' \? `<aside class="sidebar">/);
+  assert.match(css, /#app\.nav-left/);
   assert.doesNotMatch(css, /grid-template-areas: "titlebar titlebar" "sidebar main"/);
   assert.match(css, /grid-template-areas: "bar" "main" "status"/);
   // Ни одна вкладка не спрятана во вложенном меню: все пункты в одном ряду
