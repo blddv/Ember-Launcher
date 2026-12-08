@@ -33,7 +33,8 @@ public class OrangeScreen extends Screen {
     private static final String[] CORNERS = {"слева сверху", "справа сверху", "слева снизу", "справа снизу"};
     private static final String[] REPEAT_IDS = {"off", "all", "one"};
     private static final String[] REPEAT_NAMES = {"нет", "все", "один"};
-    private static final String[] TABS = {"HUD", "Визуал", "Карта", "Музыка"};
+    private static final String[] TABS = {"HUD", "Бой", "Визуал", "Карта", "Музыка"};
+    private static final String[] CROSSHAIRS = {"крестик", "точка", "круг"};
 
     private final Config c = OrangeVisualsClient.CONFIG;
     private Theme theme;
@@ -41,7 +42,7 @@ public class OrangeScreen extends Screen {
     private int py;
     private int pw;
     private int ph;
-    /** 0 — HUD, 1 — визуал, 2 — карта, 3 — музыка */
+    /** 0 — HUD, 1 — бой, 2 — визуал, 3 — карта, 4 — музыка */
     private int tab = 0;
     private long hudCountAt = 0L;
     private int hudLines = 0;
@@ -64,9 +65,10 @@ public class OrangeScreen extends Screen {
 
         tabs();
         switch (tab) {
-            case 1 -> visualTab();
-            case 2 -> mapTab();
-            case 3 -> musicTab();
+            case 1 -> combatTab();
+            case 2 -> visualTab();
+            case 3 -> mapTab();
+            case 4 -> musicTab();
             default -> hudTab();
         }
         footer();
@@ -150,6 +152,48 @@ public class OrangeScreen extends Screen {
         toggle(x2, top + ROW * r++, "Эффекты зелий", () -> c.hudPotions, v -> c.hudPotions = v);
         toggle(x2, top + ROW * r++, "Сейчас играет", () -> c.hudNowPlaying, v -> c.hudNowPlaying = v);
         toggle(x2, top + ROW * r++, "Водяной знак", () -> c.watermark, v -> c.watermark = v);
+    }
+
+    // ---------- вкладка боя ----------
+
+    /**
+     * Боевой HUD в духе Soup и Pulse: карточка цели, числа урона, клавиши,
+     * броня, серия и вспомогательные подсказки. Всё выключено по умолчанию —
+     * игрок сам решает, что ему нужно.
+     */
+    private void combatTab() {
+        int x1 = areaX();
+        int x2 = x1 + COL_W + GAP;
+        int top = py + HEADER_H;
+        int r = 0;
+
+        toggle(x1, top + ROW * r++, "Карточка цели", () -> c.targetHud, v -> c.targetHud = v);
+        toggle(x1, top + ROW * r++, "Числа урона", () -> c.damageNumbers, v -> c.damageNumbers = v);
+        toggle(x1, top + ROW * r++, "Входящий урон", () -> c.damageSelf, v -> c.damageSelf = v);
+        toggle(x1, top + ROW * r++, "Серия и дистанция", () -> c.combo, v -> c.combo = v);
+        toggle(x1, top + ROW * r++, "Клавиши WASD", () -> c.keystrokes, v -> c.keystrokes = v);
+        toggle(x1, top + ROW * r++, "CPS в клавишах", () -> c.keystrokesCps, v -> c.keystrokesCps = v);
+        toggle(x1, top + ROW * r++, "Броня и предмет", () -> c.armorHud, v -> c.armorHud = v);
+        toggle(x1, top + ROW * r++, "Тотемы", () -> c.totems, v -> c.totems = v);
+        toggle(x1, top + ROW * r++, "Прогресс блока", () -> c.breakProgress, v -> c.breakProgress = v);
+
+        r = 0;
+        toggle(x2, top + ROW * r++, "Кольцо дальности", () -> c.hitRange, v -> c.hitRange = v);
+        toggle(x2, top + ROW * r++, "Траектория броска", () -> c.trajectory, v -> c.trajectory = v);
+        toggle(x2, top + ROW * r++, "Рамка блока", () -> c.blockOutline, v -> c.blockOutline = v);
+        toggle(x2, top + ROW * r++, "Отметка попадания", () -> c.hitMarker, v -> c.hitMarker = v);
+        button(x2, top + ROW * r++, COL_W, () -> Text.literal("Прицел: " + CROSSHAIRS[c.crosshairMode]),
+                () -> { c.crosshairMode = (c.crosshairMode + 1) % CROSSHAIRS.length; c.crosshairDot = true; c.save(); });
+        button(x2, top + ROW * r++, COL_W,
+                () -> Text.literal("Фон HUD: " + (c.hudFade == 0 ? "как задан" : "гаснет в покое")),
+                () -> { c.hudFade = (c.hudFade + 1) % 2; c.save(); });
+        addDrawableChild(ButtonWidget.builder(Text.literal("Цель: " + targetStatus()), b -> {})
+                .dimensions(x2, top + ROW * r++, COL_W, BTN_H).build()).active = false;
+    }
+
+    private String targetStatus() {
+        if (!Combat.hasTarget()) return "под прицелом никого";
+        return Combat.targetName() + " · " + Math.round(Combat.targetHealth()) + " HP";
     }
 
     // ---------- вкладка визуала ----------
@@ -365,10 +409,11 @@ public class OrangeScreen extends Screen {
         // Строка состояния выбранной вкладки: то, что нельзя показать ползунком
         int y = py + ph - FOOTER_H - 8;
         String status = switch (tab) {
-            case 1 -> "FOV " + Math.round(c.fov) + " · зум x" + String.format("%.2f", c.zoomFactor)
+            case 1 -> "цель: " + targetStatus() + " · чисел урона " + DamageNumbers.active().size();
+            case 2 -> "FOV " + Math.round(c.fov) + " · зум x" + String.format("%.2f", c.zoomFactor)
                     + (c.crosshairDot ? " · свой прицел" : "");
-            case 2 -> "карта " + Minimap.displaySize(c) + "px · меток " + waypointCount();
-            case 3 -> musicStatus();
+            case 3 -> "карта " + Minimap.displaySize(c) + "px · меток " + waypointCount();
+            case 4 -> musicStatus();
             default -> "строк HUD: " + hudCount();
         };
         d.text(ctx, d.trim(status, pw - 210), px + 16, y, theme.muted);

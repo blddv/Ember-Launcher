@@ -118,6 +118,21 @@ EMB.actions.saveSettings = async function saveSettings() {
       minimapChunkGrid: EMB.$('#ov-chunk-grid').checked,
       mapKey: +EMB.$('#ov-mapkey').dataset.code,
       waypointKey: +EMB.$('#ov-waypointkey').dataset.code,
+      // 1.9.0: боевой HUD и вид панелей
+      targetHud: EMB.$('#ov-targethud').checked,
+      damageNumbers: EMB.$('#ov-damage').checked,
+      damageSelf: EMB.$('#ov-damage-self').checked,
+      combo: EMB.$('#ov-combo').checked,
+      keystrokes: EMB.$('#ov-keystrokes').checked,
+      keystrokesCps: EMB.$('#ov-keystrokes-cps').checked,
+      armorHud: EMB.$('#ov-armorhud').checked,
+      totems: EMB.$('#ov-totems').checked,
+      breakProgress: EMB.$('#ov-break').checked,
+      hitRange: EMB.$('#ov-hitrange').checked,
+      trajectory: EMB.$('#ov-trajectory').checked,
+      blockOutline: EMB.$('#ov-blockoutline').checked,
+      crosshairMode: +EMB.$('#ov-crosshair-mode').value,
+      hudFade: +EMB.$('#ov-hud-fade').value,
     },
   };
   if (patch.orangeVisuals.presenceEnabled) {

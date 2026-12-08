@@ -70,10 +70,40 @@ test('legacy 1.20.1 profile compiles for Java 17 and ships its own HUD source se
   assert.match(build, /src\/legacy\/java/);
   assert.match(build, /src\/legacy\/resources/);
   // Общий слой не должен напрямую зависеть от DrawContext: только через GameDraw
-  const shared = ['HudOverlay', 'Minimap', 'FullMapScreen', 'OrangeScreen', 'MapSettingsScreen', 'TerrainMap'];
+  const shared = ['HudOverlay', 'Minimap', 'FullMapScreen', 'OrangeScreen', 'MapSettingsScreen', 'TerrainMap',
+    'CombatHud', 'Combat', 'DamageNumbers', 'Crosshair', 'Panels'];
   for (const name of shared) {
     const src = read(`mods-src/orange-visuals/src/main/java/com/ember/visuals/${name}.java`);
     assert.doesNotMatch(src, /ctx\.drawTextWithShadow|ctx\.fill\(|ctx\.fillGradient|ctx\.drawCenteredTextWithShadow/,
       `${name} must draw through GameDraw`);
   }
+});
+
+test('combat HUD is client-side only and default off in both launcher and mod', () => {
+  const store = read('src/store.js');
+  const config = read('mods-src/orange-visuals/src/main/java/com/ember/visuals/Config.java');
+  // Новые элементы по умолчанию выключены: игрок сам решает, что включить.
+  for (const field of ['targetHud', 'damageNumbers', 'combo', 'keystrokes', 'armorHud', 'totems',
+    'breakProgress', 'hitRange', 'trajectory', 'blockOutline']) {
+    assert.match(store, new RegExp(`${field}: false`), `${field} должен быть выключен по умолчанию`);
+    assert.match(config, new RegExp(`public boolean ${field} = false`), `${field} в моде должен быть выключен`);
+  }
+  // Лаунчер пишет их в конфиг сборки: без этого настройки не доедут до игры.
+  const mods = read('src/mods.js');
+  for (const field of ['targetHud', 'damageNumbers', 'keystrokes', 'hitRange']) {
+    assert.match(mods, new RegExp(`${field}: cfg.${field}`), `${field} должен попадать в orangevisuals.json`);
+  }
+});
+
+test('combat HUD uses only own code and classic minecraft API', () => {
+  for (const name of ['CombatHud', 'Combat', 'DamageNumbers', 'WorldFx']) {
+    const src = read(`mods-src/orange-visuals/src/main/java/com/ember/visuals/${name}.java`);
+    // Чужой код не копируем и не подключаем: только свои классы и ванильный API.
+    assert.doesNotMatch(src, /soup|pulse|com\.soup/i, name);
+    assert.match(src, /package com\.ember\.visuals;/, name);
+  }
+  // Миксины урона и мира подключены в списке клиентских миксинов.
+  const mixins = JSON.parse(read('mods-src/orange-visuals/src/main/resources/orangevisuals.mixins.json'));
+  assert.ok(mixins.client.includes('LivingEntityMixin'));
+  assert.ok(mixins.client.includes('WorldRendererMixin'));
 });

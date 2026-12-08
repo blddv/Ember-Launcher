@@ -59,7 +59,7 @@ public class Config {
     public String theme = "ember";     // ember | midnight | mint | mono
     // 1.8.0: файл, созданный лаунчером, несёт отметку схемы — по ней видно, что конфиг
     // уже содержит новые поля, и синхронизация не досыпает их при каждом запуске.
-    public int schema = 2;
+    public int schema = 3;
     public int hudLayout = 0;          // 0 — панель строк, 1 — компактные чипы
     public boolean hudTime = false;    // игровое время суток
     public boolean hudSpeed = false;   // скорость игрока
@@ -81,6 +81,24 @@ public class Config {
     // Прицел (1.8.0)
     public boolean crosshairDynamic = false;      // расходится при движении и ударе
     public boolean crosshairHit = false;          // отметка попадания
+
+    // Боевой HUD (1.9.0): то, за что визуалы вроде Soup/Pulse ценят в PvP
+    public boolean targetHud = false;      // карточка цели: ник, здоровье, броня, дистанция
+    public boolean damageNumbers = false;  // всплывающие числа урона
+    public boolean damageSelf = false;     // показывать и входящий урон
+    public boolean combo = false;          // серия попаданий и последняя дистанция
+    public boolean keystrokes = false;     // WASD, пробел, присед и кнопки мыши
+    public boolean keystrokesCps = true;   // CPS в клавишах мыши
+    public boolean armorHud = false;       // броня и предмет в руке с прочностью
+    public boolean totems = false;         // счётчик тотемов в инвентаре
+    public boolean breakProgress = false;  // прогресс разрушения блока
+    public boolean hitMarker = true;       // отметка попадания на прицеле
+    public boolean hitRange = false;       // кольцо дальности удара вокруг себя
+    public boolean trajectory = false;     // предсказание полёта стрел и жемчуга
+    public boolean blockOutline = false;   // рамка блока под прицелом
+    public int crosshairMode = 0;          // 0 — крестик, 1 — точка, 2 — круг
+    public int hudFade = 0;                // 0 — заданный фон, 1 — фон гаснет, когда HUD спокоен
+    public int fontShadow = 1;             // 0 — без тени, 1 — с тенью
 
     // Музыка в игре
     public boolean music = true;
@@ -141,7 +159,10 @@ public class Config {
         hudBackground = clamp(hudBackground, 0.2, 0.95);
         minimapZoomStep = Math.max(4, Math.min(64, minimapZoomStep));
         if (hudColorCustom) hudColor = 0xFF000000 | (hudColor & 0xFFFFFF);
-        if (schema < 2) schema = 2;
+        crosshairMode = Math.max(0, Math.min(2, crosshairMode));
+        hudFade = Math.max(0, Math.min(1, hudFade));
+        fontShadow = Math.max(0, Math.min(1, fontShadow));
+        if (schema < 3) schema = 3;
     }
 
     public static double clamp(double v, double lo, double hi) {

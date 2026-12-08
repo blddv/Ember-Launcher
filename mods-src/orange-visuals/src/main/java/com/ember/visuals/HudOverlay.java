@@ -64,7 +64,9 @@ public final class HudOverlay {
         if (cfg.watermark) {
             D.text(ctx, "EMBER · Orange Visuals", 4, h - 11, theme.accent);
         }
-        if (cfg.crosshairDot) Crosshair.render(ctx, cfg, theme, w, h);
+        // Боевые панели: карточка цели, клавиши, броня, тотемы, прогресс блока
+        CombatHud.render(ctx, mc, cfg, theme, w, h);
+        if (cfg.crosshairDot || cfg.hitMarker) Crosshair.render(ctx, cfg, theme, w, h);
     }
 
     // ---------- визуальные фильтры ----------
@@ -141,7 +143,7 @@ public final class HudOverlay {
                 cx += cw + CHIP_GAP;
             }
         } else {
-            D.fill(ctx, x, y, x + boxW, y + boxH, panel);
+            Panels.card(D, ctx, x, y, boxW, boxH, theme, cfg.hudBackground * Panels.fade(cfg, true), true);
             D.fill(ctx, x, y, x + 2, y + boxH, theme.accent);
             // Тонкая верхняя кромка акцентом — «рамочный» вид вместо сплошной заливки
             D.fill(ctx, x, y, x + boxW, y + 1, theme.accentSoft & 0x66FFFFFF);

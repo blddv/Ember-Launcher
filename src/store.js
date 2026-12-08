@@ -96,6 +96,23 @@ const DEFAULTS = {
     minimapZoomStep: 16,
     mapKey: 78,             // N — полная карта
     waypointKey: 66,        // B — метка
+    // 1.9.0: боевой HUD в духе Soup и Pulse — карточка цели, урон, клавиши, дальность
+    targetHud: false,
+    damageNumbers: false,
+    damageSelf: false,
+    combo: false,
+    keystrokes: false,
+    keystrokesCps: true,
+    armorHud: false,
+    totems: false,
+    breakProgress: false,
+    hitRange: false,
+    trajectory: false,
+    blockOutline: false,
+    hitMarker: true,
+    crosshairMode: 0,       // 0 — крестик, 1 — точка, 2 — круг
+    hudFade: 0,             // 0 — как задан, 1 — гаснет в покое
+    fontShadow: 1,          // 0 — без тени, 1 — с тенью
   },
 };
 

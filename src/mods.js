@@ -51,10 +51,10 @@ function supportState(inst) {
   return modBuilds.supportFor(inst.loader, inst.version);
 }
 
-const CONFIG_SCHEMA = 2;
+const CONFIG_SCHEMA = 3;
 
 // Значения по умолчанию для config/orangevisuals.json.
-// schema=2 (Orange Visuals 1.8.0) — файл с темами и новыми элементами HUD.
+// schema=3 (Orange Visuals 1.9.0) — боевой HUD: цель, урон, клавиши, дальность.
 function initialConfig(cfg) {
   return {
     schema: CONFIG_SCHEMA,
@@ -75,6 +75,13 @@ function initialConfig(cfg) {
     crosshairDynamic: cfg.crosshairDynamic, crosshairHit: cfg.crosshairHit,
     minimapWaypointLabels: cfg.minimapWaypointLabels, minimapNorthLock: cfg.minimapNorthLock,
     minimapCoords: cfg.minimapCoords, minimapChunkGrid: cfg.minimapChunkGrid, minimapZoomStep: cfg.minimapZoomStep,
+    // 1.9.0: боевой HUD и вид панелей
+    targetHud: cfg.targetHud, damageNumbers: cfg.damageNumbers, damageSelf: cfg.damageSelf,
+    combo: cfg.combo,
+    keystrokes: cfg.keystrokes, keystrokesCps: cfg.keystrokesCps, armorHud: cfg.armorHud,
+    totems: cfg.totems, breakProgress: cfg.breakProgress, hitRange: cfg.hitRange,
+    trajectory: cfg.trajectory, blockOutline: cfg.blockOutline,
+    hitMarker: cfg.hitMarker, crosshairMode: cfg.crosshairMode, hudFade: cfg.hudFade, fontShadow: cfg.fontShadow,
   };
 }
 

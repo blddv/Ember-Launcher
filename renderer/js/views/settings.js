@@ -187,6 +187,33 @@ EMB.views.settings = function viewSettings() {
               ${ovToggle('ov-toasts', t('Тосты треков'), ov.hudToasts)}
               ${ovToggle('ov-watermark', t('Водяной знак'), ov.watermark)}
             </div>
+
+            <div class="ov-title" style="margin-top:16px">${t('Бой и PvP')}</div>
+            <div class="hint" style="margin:-6px 0 8px">${t('Как в визуалах Soup и Pulse: карточка цели, числа урона, клавиши и дальность удара. Всё считается на клиенте и не даёт преимущества в игре.')}</div>
+            <div class="ov-toggles">
+              ${ovToggle('ov-targethud', t('Карточка цели'), ov.targetHud)}
+              ${ovToggle('ov-damage', t('Числа урона'), ov.damageNumbers)}
+              ${ovToggle('ov-damage-self', t('Входящий урон'), ov.damageSelf)}
+              ${ovToggle('ov-combo', t('Серия и дистанция'), ov.combo)}
+              ${ovToggle('ov-keystrokes', t('Клавиши WASD'), ov.keystrokes)}
+              ${ovToggle('ov-keystrokes-cps', t('CPS в клавишах'), ov.keystrokesCps)}
+              ${ovToggle('ov-armorhud', t('Броня и предмет'), ov.armorHud)}
+              ${ovToggle('ov-totems', t('Тотемы'), ov.totems)}
+              ${ovToggle('ov-break', t('Прогресс блока'), ov.breakProgress)}
+              ${ovToggle('ov-hitrange', t('Кольцо дальности'), ov.hitRange)}
+              ${ovToggle('ov-trajectory', t('Траектория броска'), ov.trajectory)}
+              ${ovToggle('ov-blockoutline', t('Рамка блока'), ov.blockOutline)}
+            </div>
+
+            <div class="ov-title" style="margin-top:16px">${t('Вид HUD')}</div>
+            <div class="row" style="gap:10px;flex-wrap:wrap">
+              <select class="input" id="ov-crosshair-mode" style="max-width:190px">
+                ${[['0', t('Прицел: крестик')], ['1', t('Прицел: точка')], ['2', t('Прицел: круг')]].map(([v, n]) => `<option value="${v}" ${String(ov.crosshairMode) === v ? 'selected' : ''}>${n}</option>`).join('')}
+              </select>
+              <select class="input" id="ov-hud-fade" style="max-width:190px">
+                ${[['0', t('Фон HUD: как задан')], ['1', t('Фон HUD: гаснет в покое')]].map(([v, n]) => `<option value="${v}" ${String(ov.hudFade) === v ? 'selected' : ''}>${n}</option>`).join('')}
+              </select>
+            </div>
           </div>
 
           <div class="ov-col">

@@ -14,7 +14,7 @@ public abstract class InGameHudMixin {
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void orangevisuals$hideCrosshair(CallbackInfo ci) {
         Config cfg = OrangeVisualsClient.CONFIG;
-        if (cfg.crosshairDot) {
+        if (cfg.crosshairDot || cfg.hitMarker) {
             ci.cancel();
         }
     }
