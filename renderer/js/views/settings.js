@@ -4,6 +4,147 @@
 const EMB = (window.EMB = window.EMB || {});
 const { t } = EMB;
 
+// Генератор разметки настроек Orange Visuals.
+// Всё, что показывает экран настроек, описано в renderer/js/orange-settings.js:
+// здесь только раскладка по колонкам и группам. Новое поле мода появляется
+// в лаунчере без правки вёрстки.
+const sw = (id, label, desc, checked) => `
+    <div class="switch">
+      <div class="lbl"><b>${label}</b><span>${desc}</span></div>
+      <label class="toggle"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}><span class="track"></span></label>
+    </div>`;
+
+EMB.ovSettingsHtml = function ovSettingsHtml(ov, context = {}) {
+  const t = EMB.t;
+  const map = EMB.orange;
+  const version = context.version || '';
+  const fields = map.forModVersion(version);
+  const fmtNum = v => (Math.round(v * 100) / 100).toString();
+
+  const toggle = (key, label, checked, hint) => `
+    <label class="ov-toggle" title="${EMB.esc(hint || '')}"><input type="checkbox" id="ov-${key}" ${checked ? 'checked' : ''}><span class="box"></span><span>${EMB.esc(t(label))}</span></label>`;
+
+  const number = (f, value) => {
+    const id = `ov-${f.key}`;
+    const isEnum = Array.isArray(f.values);
+    if (isEnum && f.values.every(x => typeof x[0] === 'string')) {
+      return `
+    <div class="switch">
+      <div class="lbl"><b>${EMB.esc(t(f.label))}</b><span>${EMB.esc(t(f.hint || ''))}</span></div>
+      <select class="input" id="${id}" style="width:150px">
+        ${f.values.map(([v, l]) => `<option value="${EMB.esc(v)}" ${String(value) === String(v) ? 'selected' : ''}>${EMB.esc(t(l))}</option>`).join('')}
+      </select>
+    </div>`;
+    }
+    if (isEnum) {
+      return `
+    <div class="switch">
+      <div class="lbl"><b>${EMB.esc(t(f.label))}</b><span>${EMB.esc(t(f.hint || ''))}</span></div>
+      <select class="input" id="${id}" style="width:150px">
+        ${f.values.map(([v, l]) => `<option value="${v}" ${Number(value) === Number(v) ? 'selected' : ''}>${EMB.esc(t(l))}</option>`).join('')}
+      </select>
+    </div>`;
+    }
+    const pct = f.max <= 1.5;
+    return `
+    <div class="slider-field"><label title="${EMB.esc(t(f.hint || ''))}">${EMB.esc(t(f.label))}</label>
+      <input type="range" id="${id}" min="${f.min}" max="${f.max}" step="${f.step}" value="${fmtNum(value)}">
+      <b id="${id}-val">${EMB.esc(pct ? `${Math.round(value * 100)}%` : fmtNum(value))}</b>
+      <input type="hidden" id="${id}-unit" value="${pct ? 100 : 1}">
+    </div>`;
+  };
+
+  // Поле рисуется по типу; зависимое поле гаснет, если его родитель выключен.
+  const field = (f, all) => {
+    const value = ov[f.key] !== undefined ? ov[f.key] : f.def;
+    const off = f.rel && !all[f.rel];
+    const html = f.type === 'bool' ? toggle(f.key, f.label, value, f.hint) : number(f, value);
+    return off ? `<div class="ov-off" data-rel="${f.rel}">${html}</div>` : html;
+  };
+
+  const group = g => fields.filter(f => f.group === g && !map.CUSTOM_UI.has(f.key) && !f.keysOnly);
+  const togglesOf = g => group(g).filter(f => f.type === 'bool');
+  const slidersOf = g => group(g).filter(f => f.type !== 'bool');
+
+  const keys = `
+    <div class="ov-keys">
+      ${map.KEYS.filter(k => fields.some(f => f.key === k[0])).map(([k, label]) => {
+        const code = ov[k] !== undefined ? ov[k] : (map.byKey(k) || {}).def;
+        return `<button class="btn small" id="ov-key-${k}" data-code="${code}" data-act="ov-key" data-field="${k}">${EMB.esc(t(`${label}: {name}`, { name: EMB.state.keyCapture === k ? t('нажмите клавишу…') : EMB.glfwName(code) }))}</button>`;
+      }).join('')}
+    </div>`;
+
+  // Порядок панелей: перетаскивание вверх/вниз меняет, как HUD рисует блоки.
+  const order = Array.isArray(ov.panelOrder) && ov.panelOrder.length ? ov.panelOrder : map.DEFAULT_PANEL_ORDER;
+  const panelRows = order.map((name, i) => {
+    const label = (map.PANELS.find(p => p[0] === name) || [name, name])[1];
+    return `<div class="ov-panel-row" data-panel="${name}">
+      <span>${EMB.esc(t(label))}</span>
+      <span class="row" style="gap:4px">
+        <button class="btn small" data-act="ov-panel-up" data-panel="${name}" ${i === 0 ? 'disabled' : ''} title="${t('Выше')}">↑</button>
+        <button class="btn small" data-act="ov-panel-down" data-panel="${name}" ${i === order.length - 1 ? 'disabled' : ''} title="${t('Ниже')}">↓</button>
+      </span>
+    </div>`;
+  }).join('');
+
+  const targetCard = ov.targetHud ? `<div class="ov-target" title=""><b>${EMB.esc(ov.presenceEnabled ? '—' : '')}</b></div>` : '';
+  void targetCard;
+
+  return `
+        <div class="ov-grid">
+          <div class="ov-col">
+            <div class="ov-title">${t('Мод и тема')}</div>
+            ${group('core').map(f => field(f, ov)).join('')}
+            <div class="ov-title" style="margin-top:16px">${t('Клавиши')}</div>
+            ${keys}
+            <div class="hint">${t('Нажмите кнопку, затем нужную клавишу. Esc — отмена. Короткое нажатие клавиши меню открывает меню в игре; карта и метка работают в мире.')}</div>
+
+            <div class="ov-title" style="margin-top:16px">${t('Панели HUD')}</div>
+            <div class="hint" style="margin:-4px 0 8px">${t('Порядок блоков в углу экрана. Уберите галочку выше — блок исчезнет.')}</div>
+            <div class="ov-panels">${panelRows}</div>
+            <div class="row" style="margin-top:8px"><button class="btn small" data-act="ov-panel-reset">${t('Порядок по умолчанию')}</button></div>
+          </div>
+
+          <div class="ov-col">
+            <div class="ov-title">${t('HUD')}</div>
+            <div class="ov-toggles">${togglesOf('hud').map(f => field(f, ov)).join('')}</div>
+            ${slidersOf('hud').map(f => field(f, ov)).join('')}
+
+            <div class="ov-title" style="margin-top:16px">${t('Бой и PvP')}</div>
+            <div class="hint" style="margin:-4px 0 8px">${t('Как в визуалах Soup и Pulse: карточка цели, числа урона, клавиши и дальность удара. Всё считается на клиенте и не даёт преимущества в игре.')}</div>
+            <div class="ov-toggles">${togglesOf('combat').map(f => field(f, ov)).join('')}</div>
+          </div>
+
+          <div class="ov-col">
+            <div class="ov-title">${t('Визуал и прицел')}</div>
+            <div class="ov-toggles">${togglesOf('visual').map(f => field(f, ov)).join('')}</div>
+            ${slidersOf('visual').map(f => field(f, ov)).join('')}
+
+            <div class="ov-title" style="margin-top:16px">${t('Карта и метки')}</div>
+            <div class="ov-toggles">${togglesOf('map').map(f => field(f, ov)).join('')}</div>
+            ${slidersOf('map').map(f => field(f, ov)).join('')}
+
+            <div class="ov-title" style="margin-top:16px">${t('Музыка')}</div>
+            <div class="ov-toggles">${togglesOf('music').map(f => field(f, ov)).join('')}</div>
+            ${slidersOf('music').map(f => field(f, ov)).join('')}
+            <div class="field" style="margin-top:10px"><label>${t('Папка с музыкой')}</label>
+              <div class="row" style="flex-wrap:nowrap">
+                <input id="music-folder" class="input grow mono" value="${EMB.esc(ov.musicFolder || EMB.state.musicFolder || '')}" readonly>
+                <button class="btn" data-act="pick-music">${t('Выбрать…')}</button>
+              </div>
+              <div class="hint">${t('mp3, ogg, wav. Вложенные папки тоже читаются (до трёх уровней).')}</div>
+            </div>
+
+            <div class="ov-title" style="margin-top:16px">${t('Метки игроков EMBER')}</div>
+            <div class="ov-toggles">${fields.filter(f => f.key === 'presenceEnabled').map(f => field(f, ov)).join('')}</div>
+            <div class="field" style="margin-top:10px"><label>${t('HTTPS-адрес сервиса')}</label>
+              <input class="input" id="ov-presence-url" placeholder="https://ember-launcher-site.vercel.app/api/presence" value="${EMB.esc(ov.presenceUrl || '')}" spellcheck="false">
+              <div class="hint">${t('На Vercel нужен адрес вида https://проект.vercel.app/api/presence: релей — это функция, а не сайт. Изменения — со следующего запуска игры.')}</div>
+            </div>
+          </div>
+        </div>`;
+};
+
 EMB.views = EMB.views || {};
 
 EMB.views.settings = function viewSettings() {
@@ -13,10 +154,24 @@ EMB.views.settings = function viewSettings() {
   const version = EMB.state.info && EMB.state.info.bundledModVersion || '';
   const parts = version.split('.').map(Number);
   const presenceAvailable = parts.length >= 2 && (parts[0] > 1 || (parts[0] === 1 && parts[1] >= 7));
-  const sw = (id, label, desc, checked) => `
-    <div class="switch">
-      <div class="lbl"><b>${label}</b><span>${desc}</span></div>
-      <label class="toggle"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}><span class="track"></span></label>
+  const usageOn = !!(s.usage && s.usage.telemetry === true);
+  const OV_THEMES = [['ember', 'EMBER'], ['midnight', 'Полночь'], ['mint', 'Мята'], ['mono', 'Моно']];
+  const ovToggle = (id, label, checked) => `
+    <label class="ov-toggle"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}><span class="box"></span><span>${label}</span></label>`;
+  const targets = (EMB.state.info && EMB.state.info.modTargets) || [];
+  const built = new Set((EMB.state.info && EMB.state.info.modBuilds) || []);
+  const ovStatus = `
+    <div class="ov-status">
+      <div class="ov-status-main">
+        <span class="chip ${version && parts.length >= 2 && (parts[0] > 1 || parts[1] >= 8) ? 'ok' : 'off'}"><span class="dot"></span>${t('Мод {v}', { v: EMB.esc(version || '—') })}</span>
+        <span class="hint">${t('Мод встраивается в сборку при запуске: для каждой версии Minecraft собирается свой jar из общих исходников.')}</span>
+      </div>
+      <div class="ov-targets">
+        ${targets.map(x => `<span class="ov-target ${built.has(x.jar) ? 'built' : x.supported ? 'pending' : 'planned'}" title="${EMB.esc(x.note || '')}">
+          <b>${EMB.esc(x.id)}</b><span>${EMB.esc(EMB.LOADER_LABEL[x.loader] || x.loader)}</span>
+          <i>${built.has(x.jar) ? t('есть') : x.supported ? t('в сборке нет jar') : t('запланировано')}</i>
+        </span>`).join('') || `<span class="hint">${t('Список версий недоступен')}</span>`}
+      </div>
     </div>`;
   const gcOpts = [['g1', t('G1 (рекомендуется)')], ['zgc', t('ZGC (меньше пауз, Java 17+)')], ['parallel', t('Parallel (быстрее, но с паузами)')], ['serial', t('SerialGC (только для маленькой памяти)')], ['none', t('Стандартный JVM')]];
   const resOpts = [[854, 480], [1280, 720], [1600, 900], [1920, 1080], [2560, 1440]];
@@ -31,7 +186,8 @@ EMB.views.settings = function viewSettings() {
   const updateCard = `
     <div class="card span-2" id="update-card">
       <h3>${t('Обновления')} <small>${t('проверка релизов на GitHub')}</small></h3>
-      <div class="hint" style="margin-bottom:10px">${t('Лаунчер проверяет релизы {repo} и ставит новую версию: Windows — тихо, Linux — замена AppImage, иначе открыть установщик.', { repo: EMB.esc(EMB.state.info && EMB.state.info.releaseRepo || 'blddv/Ember-Launcher') })}</div>
+      <div class="hint" style="margin-bottom:10px">${t('Лаунчер проверяет релизы {repo}. Windows — тихая установка, Linux — замена AppImage, установка .deb или распаковка архива (зависит от того, как лаунчер установлен).', { repo: EMB.esc(EMB.state.info && EMB.state.info.releaseRepo || 'blddv/Ember-Launcher') })}</div>
+      ${u.asset ? `<div class="hint" style="margin-bottom:10px">${t('Файл: {name}')} ${EMB.esc(u.asset.name)}${u.plan ? ` · ${EMB.esc(t(u.plan.label))}` : ''}</div>` : ''}
       ${u.error ? `<div class="note warn">${EMB.esc(u.error)}</div>` : ''}
       <div class="row" style="align-items:center">
         <div class="grow">
@@ -48,8 +204,8 @@ EMB.views.settings = function viewSettings() {
       ${u.downloading ? `<div class="progress" style="margin-top:14px"><div class="meta"><span>${t('Загрузка')}</span><b id="update-progress-value">${u.progress && u.progress.total ? Math.min(100, Math.round((u.progress.received / u.progress.total) * 100)) : ''}%</b></div><div class="bar"><i id="update-progress-bar" style="width:${u.progress && u.progress.total ? Math.min(100, Math.round((u.progress.received / u.progress.total) * 100)) : 30}%"></i></div></div>` : ''}
       ${u.available ? `<div class="row" style="margin-top:12px">
         ${u.downloaded
-          ? `<button class="btn primary" data-act="update-install">${EMB.icon('check')} ${t('Установить {v} и перезапустить', { v: EMB.esc(u.latest) })}</button>
-             <button class="btn" data-act="update-open">${EMB.icon('folder')} ${t('Открыть файл')}</button>`
+          ? `<button class="btn primary" data-act="update-install">${EMB.icon('check')} ${EMB.esc(t((u.plan && u.plan.label) || 'Открыть файл обновления'))}</button>
+             <button class="btn" data-act="update-open">${EMB.icon('folder')} ${t('Показать файл')}</button>`
           : `<button class="btn primary" data-act="update-download" ${u.downloading ? 'disabled' : ''}>${EMB.icon('download')} ${t('Скачать {v}', { v: EMB.esc(u.latest) })}</button>`}
         ${u.url ? `<a href="#" data-act="update-release">${t('Открыть релиз на GitHub')}</a>` : ''}
       </div>` : ''}
@@ -98,7 +254,6 @@ EMB.views.settings = function viewSettings() {
         </div>
         ${sw('fullscreen', t('Полноэкранный режим'), t('Minecraft запускается на весь экран'), s.fullscreen)}
         ${sw('closeOnLaunch', t('Сворачивать лаунчер после запуска'), t('Окно лаунчера сворачивается, когда игра стартовала'), s.closeOnLaunch)}
-        ${sw('showLogOnLaunch', t('Показывать лог при запуске'), t('Лог игры открывается на главной сразу после старта'), s.showLogOnLaunch)}
         ${sw('animations', t('Анимации интерфейса'), t('Выключите, если лаунчер тормозит на слабом ПК'), s.animations)}
         <div class="field"><label>${t('Ник в Minecraft на Rust')}</label>
           <input class="input" id="rustname" placeholder="${t('Игрок')}" maxlength="16" value="${EMB.esc(s.rustPlayerName || '')}">
@@ -124,44 +279,9 @@ EMB.views.settings = function viewSettings() {
       </div>
       ${updateCard}
       <div class="card span-2">
-        <h3>${t('Orange Visuals')} <small>${t('собственный мод EMBER · Minecraft 1.21.1 Fabric')}</small></h3>
-        <div class="hint" style="margin-bottom:10px">${t('Мод работает внутри игры: HUD, плавный зум на C, визуальные фильтры и музыка из выбранной папки. Меню открывается коротким нажатием клавиши меню (по умолчанию R Shift). Миникарта, полная карта (N) и метки настраиваются в этом же меню. Здесь задаются стартовые значения; в уже созданной сборке визуалы меняются в игре и сохраняются.')}</div>
-        <div class="set-grid">
-          <div>
-            ${sw('ov-enabled', t('Включить мод'), t('Ставится и обновляется при запуске. Выключено — удаляется из сборок'), ov.enabled)}
-            ${!presenceAvailable ? `<div class="note warn">${t('Для меток нужен Orange Visuals 1.7.0 или новее. Пересоберите мод перед запуском лаунчера.')}</div>` : ''}
-            ${sw('ov-presence', t('Метки игроков EMBER'), t('Добровольная отправка UUID и хеша адреса сервера выбранному сервису; метки не подтверждают личность'), ov.presenceEnabled)}
-            <div class="field" style="margin-top:12px"><label>${t('HTTPS-адрес сервиса присутствия')}</label>
-              <input class="input" id="ov-presence-url" placeholder="https://example.org/v1/presence" value="${EMB.esc(ov.presenceUrl || '')}" spellcheck="false">
-              <div class="hint">${t('Оба игрока должны включить функцию и указать один сервис. Он видит ваш IP и может определить сервер по хешу. Пароли и токены не отправляются. Изменения вступают в силу при следующем запуске игры.')}</div>
-            </div>
-            ${sw('ov-fps', t('Счётчик FPS'), t('FPS в углу экрана (угол меняется в меню мода)'), ov.hudFps)}
-            ${sw('ov-coords', t('Координаты'), t('XYZ текущего положения'), ov.hudCoords)}
-            ${sw('ov-np', t('Сейчас играет поверх экрана'), t('Название трека и эквалайзер вверху экрана'), ov.hudNowPlaying)}
-          </div>
-          <div>
-            ${sw('ov-zoom', t('Плавный зум на {key}', { key: EMB.glfwName(ov.zoomKey) }), t('Удерживайте клавишу зума — картинка приближается'), ov.zoom)}
-            <div class="field" style="margin-top:14px"><label>${t('Сила зума')}</label>
-              <div class="range-row"><input type="range" id="ov-zoom-factor" min="5" max="90" step="5" value="${Math.round(ov.zoomFactor * 100)}"><b id="ov-zoom-val">${Math.round(ov.zoomFactor * 100)}%</b></div>
-              <div class="hint">${t('Меньше — сильнее приближение.')}</div>
-            </div>
-            <div class="field" style="margin-top:14px"><label>${t('Клавиши Orange Visuals')}</label>
-              <div class="row" style="flex-wrap:wrap;gap:8px">
-                <button class="btn small" id="ov-menukey" data-code="${ov.menuKey}" data-act="ov-key" data-field="menuKey">${t('Меню: {name}', { name: EMB.esc(EMB.state.keyCapture === 'menuKey' ? t('нажмите клавишу…') : EMB.glfwName(ov.menuKey)) })}</button>
-                <button class="btn small" id="ov-zoomkey" data-code="${ov.zoomKey}" data-act="ov-key" data-field="zoomKey">${t('Зум: {name}', { name: EMB.esc(EMB.state.keyCapture === 'zoomKey' ? t('нажмите клавишу…') : EMB.glfwName(ov.zoomKey)) })}</button>
-              </div>
-              <div class="hint">${t('Нажмите кнопку, затем нужную клавишу. Esc — отмена. Короткое нажатие клавиши меню открывает меню в игре.')}</div>
-            </div>
-            ${sw('ov-music', t('Музыка в игре'), t('Мод проигрывает треки из папки ниже. Громкость — в меню Orange Visuals'), ov.music)}
-            <div class="field" style="margin-top:14px"><label>${t('Папка с музыкой')}</label>
-              <div class="row" style="flex-wrap:nowrap">
-                <input id="music-folder" class="input grow mono" value="${EMB.esc(ov.musicFolder || EMB.state.musicFolder || '')}" readonly>
-                <button class="btn" data-act="pick-music">${t('Выбрать…')}</button>
-              </div>
-              <div class="hint">${t('mp3, ogg, wav. Вложенные папки тоже читаются (до трёх уровней).')}</div>
-            </div>
-          </div>
-        </div>
+        <h3>${t('Orange Visuals')} <small>${t('собственный мод EMBER · темы, HUD, карта, музыка')}</small></h3>
+        ${ovStatus}
+${EMB.ovSettingsHtml(ov, { version })}
       </div>
       <div class="card span-2">
         <h3>${t('Папка данных')} <small>${t('сборки, моды, миры, Java и библиотеки')}</small></h3>

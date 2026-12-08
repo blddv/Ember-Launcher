@@ -4,6 +4,8 @@ on:
     paths:
       - 'mods-src/orange-visuals/**'
       - 'scripts/build-mod.js'
+      - 'scripts/check-mod.js'
+      - 'src/mod-builds.js'
       - '.github/workflows/mod.yml'
   workflow_dispatch:
 permissions:
@@ -11,7 +13,21 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Один jar на версию Minecraft: матрица CI повторяет versions/targets.json.
+    # Поддерживаемые цели — 1.21.1 и 1.21.4: общий стек DrawContext, Loom 1.10.1 + Gradle 8.14.
+    # Профили 1.20.x, 1.21.5 и 1.21.6+ лежат в versions/ и ждут своего слоя совместимости.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Матрица повторяет versions/targets.json. Две линии Loom:
+      # 1.10.1 + Gradle 8.14 (1.20.1–1.21.5) и 1.14 + Gradle 9.2 (1.21.6+).
+      matrix:
+        include:
+          - { target: '1.21.4', gradle: '8.14' }
+          - { target: '1.21.1', gradle: '8.14' }
+          - { target: '1.21.5', gradle: '8.14' }
+          - { target: '1.21.8', gradle: '9.2.1' }
+    name: Minecraft ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,12 +36,20 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
+          # Мод компилируется под Java 21 на всех версиях (release задаётся в профиле).
           java-version: '21'
+      # Gradle 8.14 — для Loom 1.10.1 (1.20.1–1.21.5). 1.21.6+ требует Gradle 9.
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.8'
-      - name: Build Orange Visuals
+          gradle-version: ${{ matrix.gradle }}
+      # check-mod.js читает готовый jar через adm-zip, поэтому зависимости нужны и здесь.
+      # --ignore-scripts: postinstall Electron в CI не нужен и падает на TLS.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build Orange Visuals for Minecraft ${{ matrix.target }}
         shell: bash
+        env:
+          MOD_TARGETS: ${{ matrix.target }}
         run: |
           set -o pipefail
           npm run build:mod 2>&1 | tee mod-build.log
@@ -36,8 +60,12 @@ jobs:
           if [ -f mod-build.log ]; then
             echo "::error::$(tail -c 5000 mod-build.log | tr '\n' ' ')"
           fi
+      - name: Verify the built jar matches the sources
+        env:
+          MOD_TARGETS: ${{ matrix.target }}
+        run: node scripts/check-mod.js
       - uses: actions/upload-artifact@v4
         with:
-          name: orange-visuals-fabric-1.21.1
-          path: mods/orange-visuals-fabric-1.21.1.jar
+          name: orange-visuals-jar-${{ matrix.target }}
+          path: mods/orange-visuals-fabric-${{ matrix.target }}.jar
           if-no-files-found: error

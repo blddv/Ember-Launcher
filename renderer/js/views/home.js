@@ -51,7 +51,7 @@ EMB.views.home = function viewHome() {
         <select class="input" id="home-inst" style="min-width:260px;height:52px" ${EMB.state.running ? 'disabled' : ''}>
           ${EMB.state.instances.map(i => `<option value="${EMB.esc(i.id)}" ${i.id === EMB.state.selected ? 'selected' : ''}>${EMB.esc(i.name)} — ${EMB.esc(i.version)} · ${EMB.esc(EMB.loaderName(i))}</option>`).join('') || `<option>${t('Нет сборок')}</option>`}
         </select>
-        <button class="btn log-toggle" data-act="toggle-log">${EMB.icon('terminal')} ${EMB.state.showLog ? t('Скрыть лог') : t('Показать лог')}</button>
+        <button class="btn log-toggle" data-act="toggle-log" title="${t('Лог игры: здесь же видно, почему сборка не стартовала')}">${EMB.icon('terminal')} ${EMB.state.showLog ? t('Скрыть лог') : t('Лог игры')}</button>
       </div>
       ${EMB.state.showLog ? '<div class="console" id="console"></div>' : ''}
     </section>

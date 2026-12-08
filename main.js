@@ -18,6 +18,7 @@ const { registerInstancesIpc } = require('./src/ipc-instances');
 const { registerModsIpc } = require('./src/ipc-mods');
 const { registerAccountsIpc } = require('./src/ipc-accounts');
 const { registerUpdateIpc } = require('./src/ipc-update');
+const usage = require('./src/usage');
 
 // Регистрация всех IPC-модулей. Зависимости между модулями идут только через
 // контекст (src/app-context.js), поэтому порядок регистрации не важен.
@@ -33,6 +34,7 @@ function bootstrap() {
   registerModsIpc();
   registerAccountsIpc();
   registerUpdateIpc();
+  usage.registerUsageIpc();
 }
 
 app.whenReady().then(() => {
@@ -54,6 +56,8 @@ app.whenReady().then(() => {
   bootstrap();
   createWindow();
   createTray();
+  // Счётчики на мини-сайте: цикл стартует только если пользователь включил тумблер.
+  usage.start();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 
   // Автопроверка обновлений в фоне: результат отправляется в интерфейс,

@@ -15,7 +15,6 @@ const DEFAULTS = {
   height: 720,
   fullscreen: false,
   closeOnLaunch: false,     // свернуть лаунчер после старта игры
-  showLogOnLaunch: false,   // сразу открыть лог на главной
   hideOnClose: true,        // при закрытии окна сворачивать в трей, а не убивать игру
   rustPlayerName: '',       // ник в Minecraft на Rust (Horizon --name, Rustcraft)
   // Интерфейс
@@ -27,6 +26,10 @@ const DEFAULTS = {
   accounts: [],
   selectedAccount: null,
   clientToken: '',
+  // Статистика на мини-сайте: добровольный сигнал «лаунчер работает».
+  // Уходят только случайный идентификатор установки и флаги «играю»/«мод».
+  usage: { telemetry: false },
+  usageId: '',
   // Сборки
   selectedInstance: null,
   instances: [],            // { id, name, version, loader, loaderVersion, createdAt, playMs, lastPlayed }
@@ -39,8 +42,10 @@ const DEFAULTS = {
   // и папка музыки; дальше визуалы меняются в игре в меню мода (R SHIFT по умолчанию).
   orangeVisuals: {
     enabled: true,
-    presenceEnabled: false, // добровольное распознавание игроков через внешний сервис
-    presenceUrl: '',        // HTTPS-адрес /v1/presence, задаётся пользователем
+    presenceEnabled: false, // добровольный значок «игрок тоже с EMBER» через внешний сервис
+    // Адрес сервиса меток: по умолчанию — функция проекта EMBER на Vercel,
+    // но можно указать свой сервер (…/v1/presence).
+    presenceUrl: 'https://ember-launcher-site.vercel.app/api/presence',
     menuKey: 344,           // GLFW-код клавиши меню: 344 — R SHIFT
     zoomKey: 67,            // GLFW-код клавиши зума: 67 — C
     customFov: false,
@@ -72,6 +77,43 @@ const DEFAULTS = {
     musicShuffle: false,
     musicRepeat: 'all',     // off | all | one
     musicVolume: 0.6,
+    // 1.8.0: оформление и новые элементы HUD
+    theme: 'ember',         // ember | midnight | mint | mono
+    hudLayout: 0,           // 0 — панель строк, 1 — чипы
+    hudTime: false,
+    hudSpeed: false,
+    hudBiome: false,
+    hudTarget: false,
+    hudArmor: false,
+    hudSession: false,
+    hudBackground: 0.72,
+    crosshairDynamic: false,
+    crosshairHit: false,
+    minimapWaypointLabels: false,
+    minimapNorthLock: true,
+    minimapCoords: true,
+    minimapChunkGrid: false,
+    minimapZoomStep: 16,
+    mapKey: 78,             // N — полная карта
+    waypointKey: 66,        // B — метка
+    // 1.9.0: боевой HUD в духе Soup и Pulse — карточка цели, урон, клавиши, дальность
+    targetHud: false,
+    damageNumbers: false,
+    damageSelf: false,
+    combo: false,
+    keystrokes: false,
+    keystrokesCps: true,
+    armorHud: false,
+    totems: false,
+    breakProgress: false,
+    hitRange: false,
+    trajectory: false,
+    blockOutline: false,
+    hitMarker: true,
+    crosshairMode: 0,       // 0 — крестик, 1 — точка, 2 — круг
+    hudFade: 0,             // 0 — как задан, 1 — гаснет в покое
+    fontShadow: 1,          // 0 — без тени, 1 — с тенью
+    panelOrder: 'keys,armor,totems', // порядок боевых панелей в правом столбце
   },
 };
 

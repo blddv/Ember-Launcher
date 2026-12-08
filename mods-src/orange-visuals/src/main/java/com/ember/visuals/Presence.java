@@ -27,7 +27,11 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 
-/** Добровольный обмен присутствием. Это НЕ проверка личности игрока. */
+/**
+ * Добровольный обмен присутствием: метка «у этого игрока тоже EMBER».
+ * Это НЕ проверка личности и не деанонимизация — передаются только UUID,
+ * хеш адреса сервера и случайный идентификатор сессии.
+ */
 public final class Presence {
     private static final long INTERVAL_MS = 20_000;
     private static final int MAX_REPLY = 16_384;
@@ -49,6 +53,12 @@ public final class Presence {
     private Presence() {}
 
     public static boolean isPeer(UUID id) { return peers.contains(id); }
+
+    /** Сколько игроков рядом тоже с EMBER (для строки статуса в меню). */
+    public static int peerCount() { return peers.size(); }
+
+    /** Метка у ника: «[EMBER]» — значит у игрока включён тот же обмен, больше ничего. */
+    public static String label() { return "[EMBER] "; }
 
     // Вызывается на игровом потоке; сеть и разбор ответа выполняются асинхронно.
     public static void tick(MinecraftClient client, Config cfg) {
@@ -127,7 +137,7 @@ public final class Presence {
             URI u = URI.create(value == null ? "" : value.trim());
             String host = u.getHost();
             if (host == null || u.getUserInfo() != null || u.getFragment() != null || u.getQuery() != null ||
-                    !"/v1/presence".equals(u.getPath())) return null;
+                    !("/v1/presence".equals(u.getPath()) || "/api/presence".equals(u.getPath()))) return null;
             boolean local = host.equalsIgnoreCase("localhost") || host.equals("127.0.0.1") || host.equals("[::1]") || host.equals("::1");
             return "https".equalsIgnoreCase(u.getScheme()) || (local && "http".equalsIgnoreCase(u.getScheme())) ? u : null;
         } catch (Exception ignored) { return null; }

@@ -24,6 +24,7 @@ import java.util.ArrayDeque;
  */
 public final class TerrainMap {
     private final Identifier id;
+    private final GameDraw<DrawContext> draw = GameDrawModernCompat.INSTANCE;
     private NativeImageBackedTexture texture;
     private int size;
     private World world;
@@ -157,7 +158,7 @@ public final class TerrainMap {
                 int dz0 = (int) Math.round(y0 + sz[0] * ppb);
                 int dz1 = (int) Math.round(y0 + (sz[0] + sz[2]) * ppb);
                 if (dx1 <= dx0 || dz1 <= dz0) continue;
-                ctx.drawTexture(id, dx0, dz0, dx1 - dx0, dz1 - dz0, sx[1], sz[1], sx[2], sz[2], size, size);
+                draw.texture(ctx, id, dx0, dz0, dx1 - dx0, dz1 - dz0, sx[1], sz[1], sx[2], sz[2], size, size);
             }
         }
     }
@@ -165,11 +166,23 @@ public final class TerrainMap {
     // ---------- внутреннее ----------
 
     private void reset(MinecraftClient mc, World w, int s) {
+//#if mc125
+        NativeImageBackedTexture fresh = new NativeImageBackedTexture(() -> "orangevisuals-terrain", new NativeImage(s, s, false));
+//#else
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(s, s, true);
+//#endif
         fresh.setFilter(false, false);   // точные пиксели, без размытия
         NativeImage img = fresh.getImage();
         if (img != null) {
+//#if mc125
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColorArgb(x, y, 0);
+//#else
+//#if mc124
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColorArgb(x, y, 0);
+//#else
             for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) img.setColor(x, y, 0);
+//#endif
+//#endif
         }
         NativeImageBackedTexture old = texture;
         texture = fresh;
@@ -203,10 +216,24 @@ public final class TerrainMap {
         int px = Math.floorMod(x, s);
         int pz = Math.floorMod(z, s);
         int c = sample(w, x, z);
+//#if mc125
+        if (img.getColorArgb(px, pz) != c) {
+            img.setColorArgb(px, pz, c);
+            dirty = true;
+        }
+//#else
+//#if mc124
+        if (img.getColorArgb(px, pz) != c) {
+            img.setColorArgb(px, pz, c);
+            dirty = true;
+        }
+//#else
         if (img.getColor(px, pz) != c) {
             img.setColor(px, pz, c);
             dirty = true;
         }
+//#endif
+//#endif
     }
 
     /**

@@ -24,6 +24,8 @@ function registerAppIpc() {
     ozone: require('./linux-backend').LINUX_BACKEND.ozone,
     bundledMod: mods.SUPPORTED_VERSIONS,
     bundledModVersion: mods.bundledVersion(),
+    modTargets: mods.MOD_TARGETS,
+    modBuilds: Object.keys(mods.BUILDS),
     loaders: instances.LOADERS,
     javaLoaders: instances.JAVA_LOADERS,
     rustPlatforms: rust.list(),
@@ -49,6 +51,8 @@ function registerAppIpc() {
     const safePatch = editableSettings(patch);
     store.patch(safePatch);
     if (safePatch.language) i18n.setLang(safePatch.language);
+    // Тумблер статистики переключаем сразу, без перезапуска лаунчера.
+    if (safePatch.usage) require('./usage').refresh();
     return publicSettings(store.get(), store.activeAccount());
   });
 

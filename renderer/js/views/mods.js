@@ -12,7 +12,9 @@ EMB.views.mods = function viewMods() {
 
   // Источники под платформу выбранной сборки: Java-моды и моды для Rust не смешиваются.
   // Пока сборка не выбрана, показываем всё — так можно установить сборку из реестра Horizon.
-  const sources = EMB.SOURCES.filter(src => !inst || src.platform === 'any' || (rust ? src.platform === 'rust' : src.platform === 'java'));
+  // Источники вырезанного Rust-раздела скрыты, пока флаг EMB.FEATURES.rust выключен.
+  const sources = EMB.SOURCES.filter(src => (!inst || src.platform === 'any' || (rust ? src.platform === 'rust' : src.platform === 'java'))
+    && (src.platform !== 'rust' || EMB.featureOn('rust')));
   if (!sources.some(src => src.id === s.source)) {
     s.source = sources[0].id;
     s.kind = EMB.KINDS[s.source][0][0];
@@ -42,8 +44,8 @@ EMB.views.mods = function viewMods() {
         <b>${t('Это моды для Minecraft на Rust')}</b>
         <p>${t('Horizon запускает только .hmod из своего реестра: Java-сборка такой файл не увидит. Создайте сборку Horizon или откройте раздел «Minecraft Rust».')}</p>
         <div class="row" style="justify-content:center">
-          <button class="btn primary" data-act="rust-new" data-platform="horizon">${EMB.icon('plus')} ${t('Создать сборку Horizon')}</button>
-          <button class="btn" data-act="go-rust">${EMB.icon('bolt')} ${t('Что такое Minecraft на Rust')}</button>
+          ${EMB.featureOn('rust') ? `<button class="btn primary" data-act="rust-new" data-platform="horizon">${EMB.icon('plus')} ${t('Создать сборку Horizon')}</button>
+          <button class="btn" data-act="go-rust">${EMB.icon('bolt')} ${t('Что такое Minecraft на Rust')}</button>` : ''}
         </div>
       </div>`
     : '';
@@ -54,8 +56,8 @@ EMB.views.mods = function viewMods() {
         <b>${t('Rustcraft запускается без модов')}</b>
         <p>${t('Это клиент вместо java.exe: он заменяет Java, но своей системы модов у него нет. Моды .hmod работают только в Horizon — там свой реестр. Ресурспаки в эту сборку ставить можно: вкладка «По ссылке», файл .zip.')}</p>
         <div class="row" style="justify-content:center">
-          <button class="btn primary" data-act="rust-new" data-platform="horizon">${EMB.icon('plus')} ${t('Создать сборку Horizon')}</button>
-          <button class="btn" data-act="go-rust">${EMB.icon('bolt')} ${t('Подробнее о движках')}</button>
+          ${EMB.featureOn('rust') ? `<button class="btn primary" data-act="rust-new" data-platform="horizon">${EMB.icon('plus')} ${t('Создать сборку Horizon')}</button>
+          <button class="btn" data-act="go-rust">${EMB.icon('bolt')} ${t('Подробнее о движках')}</button>` : ''}
         </div>
       </div>`
     : '';

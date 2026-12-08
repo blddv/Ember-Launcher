@@ -67,37 +67,28 @@ EMB.actions.saveSettings = async function saveSettings() {
     height: h,
     fullscreen: EMB.$('#fullscreen').checked,
     closeOnLaunch: EMB.$('#closeOnLaunch').checked,
-    showLogOnLaunch: EMB.$('#showLogOnLaunch').checked,
     animations: EMB.$('#animations').checked,
     curseforgeKey: EMB.$('#cfkey').value.trim(),
     githubToken: EMB.$('#ghtoken').value.trim(),
     rustPlayerName: (EMB.$('#rustname').value.trim() || '').slice(0, 16),
+    // Статистика на мини-сайте: только случайный id установки и флаги.
+    usage: { telemetry: EMB.$('#ov-usage').checked },
     language: EMB.$('#lang').value,
     perf: {
       preset: EMB.currentPreset(),
       installMods: EMB.$('#perf-mods').checked,
     },
-    orangeVisuals: {
-      enabled: EMB.$('#ov-enabled').checked,
-      presenceEnabled: EMB.$('#ov-presence').checked,
-      presenceUrl: EMB.$('#ov-presence-url').value.trim(),
-      hudFps: EMB.$('#ov-fps').checked,
-      hudCoords: EMB.$('#ov-coords').checked,
-      hudNowPlaying: EMB.$('#ov-np').checked,
-      zoom: EMB.$('#ov-zoom').checked,
-      zoomFactor: +EMB.$('#ov-zoom-factor').value / 100,
-      menuKey: +EMB.$('#ov-menukey').dataset.code,
-      zoomKey: +EMB.$('#ov-zoomkey').dataset.code,
-      music: EMB.$('#ov-music').checked,
-    },
+    // Все поля Orange Visuals читаются по карте настроек (renderer/js/orange-settings.js):
+    // включили новое поле в моде — оно само попадает в сохранение.
+    orangeVisuals: EMB.orange.readValues(EMB.state.settings.orangeVisuals),
   };
   if (patch.orangeVisuals.presenceEnabled) {
     try {
       const url = new URL(patch.orangeVisuals.presenceUrl);
       const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-      if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.hash || url.search || url.pathname !== '/v1/presence') throw new Error();
+      if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.hash || url.search || !['/v1/presence', '/api/presence'].includes(url.pathname)) throw new Error();
     } catch (_) {
-      return EMB.toast(t('Укажите HTTPS-адрес сервиса, заканчивающийся на /v1/presence'), 'err');
+      return EMB.toast(t('Укажите HTTPS-адрес сервиса меток, заканчивающийся на /api/presence (Vercel) или /v1/presence (свой сервер)'), 'err');
     }
   }
   try {

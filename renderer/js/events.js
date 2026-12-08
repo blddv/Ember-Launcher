@@ -168,6 +168,27 @@ EMB.onClick = async function onClick(e) {
     return;
   }
 
+  // Живые подписи у ползунков настроек мода и затемнение зависимых полей.
+  const rng = e.target.closest('input[type="range"][id^="ov-"]');
+  if (rng) {
+    const out = document.getElementById(rng.id + '-val');
+    const unit = document.getElementById(rng.id + '-unit');
+    if (out) {
+      const v = +rng.value;
+      out.textContent = unit && +unit.value === 100 ? `${Math.round(v * 100)}%` : String(v);
+    }
+  }
+  const chk = e.target.closest('input[type="checkbox"][id^="ov-"], select[id^="ov-"]');
+  if (chk && EMB.orange && EMB.orange.SETTINGS) {
+    const key = (chk.id || '').slice(3);
+    const host = document.querySelector(`.ov-off[data-rel="${key}"]`);
+    if (host) {
+      const on = chk.type === 'checkbox' ? chk.checked : !!chk.value && chk.value !== '0';
+      host.classList.toggle('ov-off', !on);
+      host.dataset.rel = key;
+    }
+  }
+
   const actEl = e.target.closest('[data-act]');
   if (!actEl) return;
   const act = actEl.dataset.act;
@@ -364,6 +385,26 @@ EMB.onClick = async function onClick(e) {
       }
       case 'install': return EMB.search.installItem(+actEl.dataset.idx);
       case 'ov-key': EMB.state.keyCapture = actEl.dataset.field; return EMB.renderView();
+      case 'ov-panel-up':
+      case 'ov-panel-down': {
+        // Порядок блоков HUD: список панелей хранится в настройках как panelOrder.
+        const ovs = EMB.state.settings.orangeVisuals;
+        const order = (Array.isArray(ovs.panelOrder) && ovs.panelOrder.length ? ovs.panelOrder : EMB.orange.DEFAULT_PANEL_ORDER).slice();
+        const i = order.indexOf(actEl.dataset.panel);
+        const j = act === 'ov-panel-up' ? i - 1 : i + 1;
+        if (i >= 0 && j >= 0 && j < order.length) {
+          [order[i], order[j]] = [order[j], order[i]];
+          ovs.panelOrder = order;
+          await window.ember.settings.save({ orangeVisuals: { panelOrder: order } });
+        }
+        return EMB.renderView();
+      }
+      case 'ov-panel-reset': {
+        const order = EMB.orange.DEFAULT_PANEL_ORDER.slice();
+        EMB.state.settings.orangeVisuals.panelOrder = order;
+        await window.ember.settings.save({ orangeVisuals: { panelOrder: order } });
+        return EMB.renderView();
+      }
       case 'install-link': {
         const url = EMB.$('#link-url').value.trim();
         if (!url) return EMB.toast(t('Вставьте ссылку на файл'), 'err');
@@ -400,6 +441,7 @@ EMB.onClick = async function onClick(e) {
       }
       case 'go-settings': return EMB.setView('settings');
       case 'open-cf-keys': return window.ember.openUrl('https://console.curseforge.com/');
+      case 'open-stats-site': return window.ember.usage.openSite();
       case 'go-account': return EMB.setView('account');
       case 'open-ely-reg': return window.ember.openUrl('https://ely.by/register');
       case 'open-tg': return window.ember.openUrl('https://t.me/EmberLauncher');
@@ -558,6 +600,7 @@ document.addEventListener('input', e => {
   const id = e.target.id;
   if (id === 'ram') EMB.$('#ram-val').textContent = (e.target.value / 1024).toFixed(1) + ' ' + t('ГБ');
   if (id === 'ov-zoom-factor') EMB.$('#ov-zoom-val').textContent = e.target.value + '%';
+  if (id === 'ov-bg') EMB.$('#ov-bg-val').textContent = e.target.value + '%';
   if (id === 'search-q') { EMB.state.search.query = e.target.value; EMB.events.debounceSearch(); }
   if (id === 'inst-q') {
     EMB.state.instQuery = e.target.value;

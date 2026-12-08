@@ -13,6 +13,7 @@
     "dist": "electron-builder --win --x64",
     "dist:linux": "electron-builder --linux --x64",
     "dist:mac": "electron-builder --mac",
+    "build:site": "node scripts/build-site.js",
     "build:mod": "node scripts/build-mod.js",
     "predist": "node scripts/check-mod.js",
     "predist:linux": "node scripts/check-mod.js",

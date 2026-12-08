@@ -21,6 +21,8 @@ EMB.updateFlow.check = async function checkUpdate() {
       EMB.state.update.asset = r.asset || null;
       EMB.state.update.downloaded = false;
       EMB.state.update.downloadedPath = '';
+      // Как именно встанет обновление на этой системе (Linux: AppImage/deb/tar.gz)
+      EMB.state.update.plan = r.asset ? await EMB.updateFlow.plan(r.asset.name) : null;
       if (!r.available && r.latest) EMB.state.update.error = '';
       if (r.available) EMB.toast(t('Доступна версия {v}', { v: r.latest }), 'ok');
     }
@@ -30,6 +32,14 @@ EMB.updateFlow.check = async function checkUpdate() {
     EMB.state.update.checking = false;
     EMB.renderView();
   }
+};
+
+// План установки для текущей платформы: нужен, чтобы кнопка называлась так,
+// как реально произойдёт (замена AppImage, установка .deb, распаковка), а не
+// «открыть установщик», которого на Linux может не быть.
+EMB.updateFlow.plan = async function planUpdate(assetName) {
+  if (!assetName || !window.ember.update.plan) return null;
+  try { return await window.ember.update.plan(assetName); } catch (_) { return null; }
 };
 
 EMB.updateFlow.download = async function downloadUpdate() {
@@ -60,6 +70,7 @@ EMB.updateFlow.install = async function installUpdate() {
     const r = await window.ember.update.install(EMB.state.update.downloadedPath, EMB.state.update.asset && EMB.state.update.asset.name);
     if (r.ok) EMB.toast(r.message, 'ok');
     else EMB.toast(r.message || t('Не удалось установить обновление'), 'err');
+    EMB.state.update.installedWith = r.method || '';
   } catch (e) {
     EMB.toast(e.message || String(e), 'err');
   } finally {
@@ -76,6 +87,12 @@ EMB.updateFlow.applyState = function applyUpdateState(info) {
   EMB.state.update.available = !!info.available;
   EMB.state.update.asset = info.asset || null;
   EMB.state.update.error = '';
+  EMB.state.update.plan = null;
+  if (info.asset) EMB.updateFlow.plan(info.asset.name).then(p => {
+    if (!p || EMB.state.update.asset !== info.asset) return;
+    EMB.state.update.plan = p;
+    if (EMB.state.view === 'settings') EMB.renderView();
+  });
   // Если версия поменялась — старый скачанный файл больше не подходит
   if (EMB.state.update.latest && EMB.state.update.latest !== (EMB.state.update.savedLatest || '')) {
     EMB.state.update.downloaded = false;

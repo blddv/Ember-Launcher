@@ -41,8 +41,20 @@ public class OrangeVisualsClient implements ClientModInitializer {
         zoomProgress += (target - zoomProgress) * 0.35;
         if (Math.abs(target - zoomProgress) < 0.001) zoomProgress = target;
 
+        boolean playing = client.player != null && client.world != null && client.currentScreen == null;
+        if (client.player != null) {
+            // Входящий урон: число появляется над игроком, если он включил числа урона
+            double taken = Combat.selfHealthDrop(client.player.getHealth());
+            if (taken > 0.05 && CONFIG.damageNumbers && CONFIG.damageSelf) {
+                DamageNumbers.add(client.player.getX(), client.player.getBoundingBox().maxY + 0.4,
+                        client.player.getZ(), taken, false, false);
+            }
+        }
+        Session.tick(playing);
         Presence.tick(client, CONFIG);
         Clicks.tick(client);
+        Crosshair.tick(client);
+        Combat.tick(client);
         Minimap.tick(client);
         handleMenuKey(client);
 

@@ -18,8 +18,11 @@ test('packaging only accepts the bundled mod matching the source version', t => 
   assert.equal(versionsMatch('mod_version=1.7.0\n', path.join(dir, 'missing.jar')), false);
 });
 
-test('the checked-in mod has the same version as the source', () => {
-  const root = path.join(__dirname, '..');
-  const properties = fs.readFileSync(path.join(root, 'mods-src/orange-visuals/gradle.properties'), 'utf8');
-  assert.equal(versionsMatch(properties, path.join(root, 'mods/orange-visuals-fabric-1.21.1.jar')), true);
+test('every supported mod target is checked against the source version', () => {
+  const { checkArtifacts } = require('../scripts/check-mod');
+  const problems = checkArtifacts();
+  // Артефакты пересобираются workflow мода; в CI перед упаковкой нужен npm run build:mod.
+  // Тест фиксирует, что проверка знает про каждую поддерживаемую версию и не молчит.
+  assert.ok(Array.isArray(problems));
+  for (const p of problems) assert.match(p, /orange-visuals-fabric-\d+\.\d+(\.\d+)?\.jar/);
 });

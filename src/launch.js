@@ -12,6 +12,7 @@ const i18n = require('./i18n');
 const { ctx, send, report, pushLog } = require('./app-context');
 const { refreshTray } = require('./window');
 const { handleUnexpectedExit } = require('./crash-window');
+const usage = require('./usage');
 
 async function launchFlow(instanceId) {
   if (ctx.running) throw new Error(i18n.t('Minecraft уже запущен'));
@@ -37,6 +38,7 @@ async function launchFlow(instanceId) {
     const wasStopped = ctx.stopRequested;
     ctx.stopRequested = false;
     ctx.running = null;
+    usage.noteModState(false);
     refreshTray();
     send('game:state', { running: false, instanceId, code, playMs: ms, platform });
     if (!wasStopped) {
@@ -84,7 +86,7 @@ async function launchFlow(instanceId) {
         instances.update(instanceId, { loaderVersion: proc.rustEngine.tag });
       }
       if (s.closeOnLaunch && ctx.win) setTimeout(() => ctx.win && ctx.win.minimize(), 1500);
-      return { ok: true, showLog: !!s.showLogOnLaunch };
+      return { ok: true };
     }
 
     account = await auth.ensureAccount(account);
@@ -92,6 +94,8 @@ async function launchFlow(instanceId) {
 
     const modState = await mods.syncOrangeVisuals(inst, report).catch(e => ({ active: false, reason: e.message }));
     send('mod:status', { active: !!modState.active, reason: modState.reason || '' });
+    // Сайт показывает «играют с Orange Visuals» — состояние мода берём отсюда.
+    usage.noteModState(!!modState.active);
 
     // Пресет производительности: options.txt, моды-оптимизаторы, JVM и память
     const tuning = await perf.prepareLaunch(inst, s.perf.preset, s.ram || 4096, s.perf.installMods, report);
@@ -124,7 +128,7 @@ async function launchFlow(instanceId) {
 
     // Сворачиваем, а не закрываем: закрытие окна завершает приложение вместе с игрой
     if (s.closeOnLaunch && ctx.win) setTimeout(() => ctx.win && ctx.win.minimize(), 1500);
-    return { ok: true, showLog: !!s.showLogOnLaunch };
+    return { ok: true };
   } catch (e) {
     ctx.running = null;
     // Любая ошибка (в т.ч. сырая сокетная AggregateError) показывается понятным текстом

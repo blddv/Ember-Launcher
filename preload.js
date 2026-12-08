@@ -83,8 +83,13 @@ contextBridge.exposeInMainWorld('ember', {
   },
   update: {
     check: () => inv('update:check'),
+    plan: assetName => inv('update:plan', assetName),
     download: asset => inv('update:download', asset),
     install: (file, assetName) => inv('update:install', { file, assetName }),
+  },
+  usage: {
+    openSite: () => inv('usage:open-site'),
+    heartbeat: () => inv('usage:heartbeat'),
   },
   copyText: text => inv('clipboard:copy', text),
   search: (source, opts) => inv('search', { source, ...opts }),
