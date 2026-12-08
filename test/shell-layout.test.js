@@ -31,7 +31,7 @@ function renderLayout(layout) {
     EMB.esc = s => String(s);
     EMB.t = s => String(s);
     EMB.icon = n => '<svg data-icon="' + n + '"></svg>';
-    EMB.state = { view: 'home', settings: { navLayout: '${layout}' }, info: { version: '2.2.7B' } };
+    EMB.state = { view: 'home', settings: { navLayout: '${layout}' }, info: { version: '2.2.7C' } };
     EMB.NAV = [
       { group: 'Игра', items: [{ id: 'home', label: 'Главная', icon: 'home' }, { id: 'instances', label: 'Сборки', icon: 'layers' }] },
       { group: 'Прочее', items: [{ id: 'settings', label: 'Настройки', icon: 'gear' }] },
