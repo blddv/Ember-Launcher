@@ -3,12 +3,29 @@
 const EMB = (window.EMB = window.EMB || {});
 const { t } = EMB;
 
+// Раскладка навигации: 'top' — вкладки в верхней панели (по умолчанию),
+// 'left' — боковая колонка, как в ранних сборках. Выбор хранится в настройках
+// (navLayout) и применяется без перезапуска.
+EMB.navLayout = function navLayout() {
+  const s = (EMB.state.settings || {});
+  return s.navLayout === 'left' ? 'left' : 'top';
+};
+
 EMB.renderShell = function renderShell() {
   const items = EMB.NAV.flatMap(g => g.items);
+  const layout = EMB.navLayout();
+  const active = it => (EMB.state.view === it.id ? 'active' : '');
   const navHTML = items.map(it => `
-      <button class="topnav-item ${EMB.state.view === it.id ? 'active' : ''}" data-nav="${it.id}" title="${t(it.label)}">
+      <button class="topnav-item ${active(it)}" data-nav="${it.id}" title="${t(it.label)}">
         ${EMB.icon(it.icon)} <span>${t(it.short || it.label)}</span>
       </button>`).join('');
+  // В боковом режиме вкладки идут группами с подписями, как раньше
+  const groupHTML = EMB.NAV.map(g => `
+      <div class="nav-label">${t(g.group)}</div>
+      ${g.items.map(it => `
+        <button class="nav-item ${active(it)}" data-nav="${it.id}" title="${t(it.label)}">
+          ${EMB.icon(it.icon)} <span>${t(it.label)}</span>
+        </button>`).join('')}`).join('');
 
   EMB.$('#app').innerHTML = `
     <header class="launcher-bar">
@@ -17,14 +34,20 @@ EMB.renderShell = function renderShell() {
         <b>EMBER</b>
         <span>${EMB.state.info ? 'v' + EMB.esc(EMB.state.info.version) : ''}</span>
       </div>
-      <nav class="topnav">${navHTML}</nav>
+      ${layout === 'top' ? `<nav class="topnav">${navHTML}</nav>` : ''}
+      <div class="lb-spacer"></div>
       <div class="win-controls">
+        <button data-act="nav-layout" title="${t('Вкладки: слева или сверху')}">${EMB.icon('menu')}</button>
         <button data-act="palette" title="${t('Командная палитра (Ctrl+K)')}">${EMB.icon('cmd')}</button>
         <button data-act="win-min" title="${t('Свернуть')}">${EMB.icon('min')}</button>
         <button data-act="win-max" title="${t('Развернуть')}">${EMB.icon('max')}</button>
         <button data-act="win-close" class="close" title="${t('Закрыть')}">${EMB.icon('close')}</button>
       </div>
     </header>
+    ${layout === 'left' ? `<aside class="sidebar">
+      <nav>${groupHTML}</nav>
+      <div class="sidebar-foot" id="sidebar-foot"></div>
+    </aside>` : ''}
     <main class="main">
       <div class="view" id="view"></div>
       <div id="busy"></div>
@@ -38,6 +61,8 @@ EMB.renderShell = function renderShell() {
         <span class="sb-credit">${t('Created by: BlaDDEv | SaBL team')}</span>
       </div>
     </footer>`;
+  // Режим раскладки — на корне: по нему CSS выбирает сетку с боковой колонкой
+  EMB.$('#app').dataset.nav = layout;
   EMB.renderSidebarFoot();
 };
 

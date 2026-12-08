@@ -207,6 +207,9 @@ EMB.onClick = async function onClick(e) {
       case 'win-max': return window.ember.win.max();
       case 'win-close': return window.ember.win.close();
       case 'palette': return EMB.actions.togglePalette(!EMB.state.palette);
+      case 'nav-layout': return EMB.actions.toggleNavLayout();
+      case 'nav-left': return EMB.actions.setNavLayout('left');
+      case 'nav-top': return EMB.actions.setNavLayout('top');
 
       case 'play': return EMB.actions.launch();
       case 'stop': return window.ember.game.stop();

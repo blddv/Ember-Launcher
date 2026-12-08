@@ -260,6 +260,13 @@ EMB.views.settings = function viewSettings() {
         ${sw('fullscreen', t('Полноэкранный режим'), t('Minecraft запускается на весь экран'), s.fullscreen)}
         ${sw('closeOnLaunch', t('Сворачивать лаунчер после запуска'), t('Окно лаунчера сворачивается, когда игра стартовала'), s.closeOnLaunch)}
         ${sw('animations', t('Анимации интерфейса'), t('Выключите, если лаунчер тормозит на слабом ПК'), s.animations)}
+        <div class="switch">
+          <div class="lbl"><b>${t('Вкладки лаунчера')}</b><span>${t('Сверху — как сейчас, слева — вертикальное меню')}</span></div>
+          <div class="row" style="gap:6px">
+            <button class="btn small ${EMB.navLayout() === 'top' ? 'primary' : ''}" data-act="nav-top">${t('Сверху')}</button>
+            <button class="btn small ${EMB.navLayout() === 'left' ? 'primary' : ''}" data-act="nav-left">${t('Слева')}</button>
+          </div>
+        </div>
         <div class="field"><label>${t('Ник в Minecraft на Rust')}</label>
           <input class="input" id="rustname" placeholder="${t('Игрок')}" maxlength="16" value="${EMB.esc(s.rustPlayerName || '')}">
           <div class="hint">${t('Подставляется при запуске Horizon и Rustcraft. Пусто — ник придумает сам движок. На Java-сборки не влияет.')}</div>

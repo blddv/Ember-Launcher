@@ -68,6 +68,7 @@ EMB.actions.saveSettings = async function saveSettings() {
     fullscreen: EMB.$('#fullscreen').checked,
     closeOnLaunch: EMB.$('#closeOnLaunch').checked,
     animations: EMB.$('#animations').checked,
+    navLayout: EMB.navLayout(),
     curseforgeKey: EMB.$('#cfkey').value.trim(),
     githubToken: EMB.$('#ghtoken').value.trim(),
     rustPlayerName: (EMB.$('#rustname').value.trim() || '').slice(0, 16),
@@ -145,6 +146,21 @@ EMB.actions.togglePalette = function togglePalette(open) {
 
 EMB.actions.reloadSettings = async function reloadSettings() {
   EMB.state.settings = await window.ember.settings.get();
+};
+
+// Раскладка вкладок: сверху (по умолчанию) или слева. Переключается кнопкой
+// в верхней панели и в настройках; применяется сразу, без перезапуска.
+EMB.actions.setNavLayout = async function setNavLayout(layout) {
+  const next = layout === 'left' ? 'left' : 'top';
+  if (EMB.navLayout() === next) return;
+  EMB.state.settings = { ...EMB.state.settings, navLayout: next };
+  EMB.renderShell();
+  EMB.renderView();
+  try { await window.ember.settings.save({ navLayout: next }); } catch (e) { EMB.toast(e.message, 'err'); }
+};
+
+EMB.actions.toggleNavLayout = function toggleNavLayout() {
+  return EMB.actions.setNavLayout(EMB.navLayout() === 'left' ? 'top' : 'left');
 };
 
 // Загружает список аккаунтов и выбирает активный

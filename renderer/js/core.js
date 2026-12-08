@@ -50,6 +50,8 @@ EMB.ICONS = {
   bolt: '<path d="M13 2L4 14h6l-1 8 10-13h-6l1-7z"/>',
   skin: '<circle cx="12" cy="8" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>',
+  // Переключатель раскладки вкладок: три полосы (сверху/слева)
+  menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
 };
 EMB.icon = (n, cls = '') => `<svg viewBox="0 0 24 24" class="${cls}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${EMB.ICONS[n] || ''}</svg>`;
 
