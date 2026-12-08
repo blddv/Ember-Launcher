@@ -7,7 +7,7 @@ const path = require('node:path');
 const {
   parseVersion, compareVersions, isNewer,
   pickAsset, updateInfo, verifyChecksum, planInstall,
-  detectAppImage, assetFormat, debCommand, tarballTarget, installUpdate,
+  detectAppImage, assetFormat, debCommand, tarballTarget, installUpdate, replaceAppImage,
 } = require('../src/updater');
 
 const ASSETS = [
@@ -191,4 +191,67 @@ test('installUpdate: AppImage заменяется с сохранением п�
 test('tarballTarget: имя новой папки из имени архива', () => {
   const dest = tarballTarget('/tmp/EMBER-Launcher-2.2.4-B-linux-x64.tar.gz', { base: '/home/user/.local/opt' });
   assert.strictEqual(dest, '/home/user/.local/opt/EMBER-Launcher-2.2.4-B-linux-x64');
+});
+
+test('replaceAppImage: rename вместо копирования поверх занятого образа', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ember-replace-'));
+  const target = path.join(dir, 'EMBER.AppImage');
+  const file = path.join(dir, 'ember-update-EMBER-AppImage');
+  fs.writeFileSync(target, 'old');
+  fs.chmodSync(target, 0o755);
+  fs.writeFileSync(file, 'new');
+  const r = replaceAppImage(file, target);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(fs.readFileSync(target, 'utf8'), 'new');
+  assert.ok(fs.statSync(target).mode & 0o100, 'обновлённый образ должен остаться исполняемым');
+  assert.ok(!fs.existsSync(file), 'временный файл переименован, а не оставлен рядом');
+});
+
+test('replaceAppImage: ETXTBSY не превращается в «text file is busy»', () => {
+  const fake = {
+    statSync: () => ({ mode: 0o755 }),
+    renameSync: () => { const e = new Error('ETXTBSY: text file is busy'); e.code = 'ETXTBSY'; throw e; },
+    copyFileSync: () => { throw new Error('EBUSY'); },
+    chmodSync: () => {},
+    rmSync: () => {},
+  };
+  const r = replaceAppImage('/tmp/new.AppImage', '/opt/EMBER.AppImage', { fs: fake });
+  assert.strictEqual(r.ok, false);
+  assert.match(r.message, /AppImage не заменён автоматически/);
+  assert.match(r.message, /\/opt\/EMBER\.AppImage/, 'путь подсказываем — файл искать не надо');
+  assert.doesNotMatch(r.message, /text file is busy/);
+});
+
+test('replaceAppImage: перенос между разделами (EXDEV) оставляет рабочий образ', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ember-xdev-'));
+  const target = path.join(dir, 'EMBER.AppImage');
+  const file = path.join(dir, 'down.AppImage');
+  fs.writeFileSync(target, 'old');
+  fs.chmodSync(target, 0o755);
+  fs.writeFileSync(file, 'new');
+  let first = true;
+  const fsImpl = {
+    statSync: (...a) => fs.statSync(...a),
+    chmodSync: (...a) => fs.chmodSync(...a),
+    rmSync: (...a) => fs.rmSync(...a),
+    copyFileSync: (...a) => fs.copyFileSync(...a),
+    renameSync: (a, b) => {
+      if (first) { first = false; const e = new Error('EXDEV'); e.code = 'EXDEV'; throw e; }
+      return fs.renameSync(a, b);
+    },
+  };
+  const r = replaceAppImage(file, target, { fs: fsImpl });
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(fs.readFileSync(target, 'utf8'), 'new');
+  assert.ok(fs.statSync(target).mode & 0o100);
+});
+
+test('скачанное обновление лежит в папке данных, а не в системном tmp', () => {
+  // tmp чистится системой — пользователь должен найти образ, чтобы поставить вручную.
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'ipc-update.js'), 'utf8');
+  assert.match(src, /dir:\s*path\.join\(dirs\.base, 'downloads'\)/);
+  // «Показать файл» подсвечивает файл, а не запускает AppImage через openPath.
+  assert.match(src, /showItemInFolder\(file\)/);
+  const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'ipc-app.js'), 'utf8');
+  assert.match(app, /files:open[\s\S]{0,400}showItemInFolder\(target\)/);
 });

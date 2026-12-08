@@ -588,6 +588,7 @@
   "Лаунчер проверяет релизы {repo}. Windows — тихая установка, Linux — замена AppImage, установка .deb или распаковка архива (зависит от того, как лаунчер установлен).": "The launcher checks releases of {repo}. Windows installs silently; on Linux it replaces the AppImage, installs the .deb or unpacks the archive, depending on how the launcher was installed.",
   "Файл: {name}": "File: {name}",
   "Показать файл": "Show file",
+  "Показать файл (открыть папку с обновлением)": "Show file (open its folder)",
   "Тихая установка и перезапуск": "Install silently and restart",
   "Заменить AppImage и перезапустить": "Replace the AppImage and restart",
   "Скачано: замените файл лаунчера вручную (лаунчер запущен не из AppImage)": "Downloaded: replace the launcher file manually (the launcher does not run as an AppImage)",

@@ -187,6 +187,56 @@ async function downloadUpdate(asset, { checksums, onProgress, dir = dirs.tmp } =
   return { ok: true, path: dest, name };
 }
 
+/* ================= Замена AppImage ================= */
+
+// Копирование поверх запущенного AppImage на Linux падает с ETXTBSY: ядро
+// держит образ открытым на запись, пока он смонтирован. Поэтому сначала
+// rename (он разрешён и для работающего файла — старый inode живёт до выхода),
+// и только если сама папка недоступна на запись — честное объяснение, как
+// поставить обновление вручную. Временный файл из загрузки переименовываем
+// целиком: так обновление атомарно, а не «наполовину записано».
+function replaceAppImage(file, appImagePath, deps = {}) {
+  const fsImpl = deps.fs || fs;
+  const from = String(file || '');
+  const to = String(appImagePath || '');
+  if (!from || !to) return { ok: false, message: 'Не указан путь к AppImage' };
+  if (path.resolve(from) === path.resolve(to)) return { ok: true, path: to };
+  let mode = 0o777;
+  try { mode = fsImpl.statSync(to).mode; } catch (_) { /* образа нет — права по умолчанию */ }
+  try {
+    fsImpl.renameSync(from, to);
+    try { fsImpl.chmodSync(to, mode | 0o111); } catch (_) { /* файловая система без chmod */ }
+    return { ok: true, path: to };
+  } catch (e) {
+    // renameEXDEV — tmp и лаунчер на разных разделах: копируем рядом с целью
+    if (e && (e.code === 'EXDEV' || e.code === 'EPERM' || e.code === 'EACCES')) {
+      const aside = `${to}.old-${Date.now()}`;
+      try {
+        fsImpl.renameSync(to, aside);
+        const fresh = `${to}.new-${Date.now()}`;
+        fsImpl.copyFileSync(from, fresh);
+        fsImpl.chmodSync(fresh, mode | 0o111);
+        fsImpl.renameSync(fresh, to);
+        try { fsImpl.rmSync(aside, { force: true }); } catch (_) { /* останется рядом */ }
+        return { ok: true, path: to };
+      } catch (_) { /* ниже — понятный текст ошибки */ }
+    }
+    return { ok: false, message: appImageMessage(e, to) };
+  }
+}
+
+// Если файл всё же занят (ETXTBSY), объясняем, что делать, вместо «text file is busy».
+function appImageMessage(error, target) {
+  const code = error && error.code ? String(error.code) : '';
+  const file = path.basename(String(target || 'AppImage'));
+  const where = String(target || '');
+  if (code === 'ETXTBSY' || code === 'EBUSY' || code === 'EACCES' || code === 'EPERM') {
+    return `AppImage не заменён автоматически (файл занят или папка только для чтения). `
+      + `Новая версия уже скачана — закройте лаунчер, удалите ${file} и положите новый образ на своё место: ${where}`;
+  }
+  return `Не удалось заменить AppImage: ${error && error.message ? error.message : String(error)}`;
+}
+
 /* ================= План установки ================= */
 
 // Что делать с скачанным файлом на этой платформе:
@@ -271,13 +321,8 @@ function installUpdate({ platform = process.platform, appImagePath = '', assetNa
   }
   if (plan.method === 'appimage') {
     if (!appImagePath) return { ok: false, method: plan.method, message: plan.label };
-    try {
-      const mode = fs.statSync(appImagePath).mode;
-      fs.copyFileSync(file, appImagePath);
-      fs.chmodSync(appImagePath, mode | 0o111);
-    } catch (e) {
-      return { ok: false, method: plan.method, message: `Не удалось заменить AppImage: ${e.message}` };
-    }
+    const replaced = replaceAppImage(file, appImagePath);
+    if (!replaced.ok) return { ok: false, method: plan.method, message: replaced.message };
     return { ok: true, method: 'appimage', restart: true, message: 'AppImage обновлён — перезапускаю лаунчер' };
   }
   if (plan.method === 'deb') {
@@ -308,6 +353,6 @@ module.exports = {
   parseVersion, compareVersions, isNewer,
   pickAsset, updateInfo,
   verifyChecksum, checkForUpdate, downloadUpdate,
-  detectAppImage, assetFormat, canElevate, debCommand, tarballTarget,
+  detectAppImage, assetFormat, canElevate, debCommand, tarballTarget, replaceAppImage,
   planInstall, installUpdate,
 };
