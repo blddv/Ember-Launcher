@@ -57,9 +57,19 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          if [ -f mod-build.log ]; then
-            echo "::error::$(tail -c 5000 mod-build.log | tr '\n' ' ')"
-          fi
+          if [ ! -f mod-build.log ]; then exit 0; fi
+          # Компактный список ошибок javac: аннотация читается через API и
+          # не требует скачивания логов (blob-хранилище GitHub недоступно из
+          # некоторых сред). Строки вида «файл.java:12: error: текст».
+          {
+            echo "### Ошибки сборки (Minecraft ${{ matrix.target }})"
+            echo '```'
+            grep -E "\.java:[0-9]+: (error|warning):|^error:|FAILURE:|What went wrong" -A2 mod-build.log | head -120
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          ERRORS="$(grep -E "\.java:[0-9]+: error:" mod-build.log | head -40 | tr '\n' '|')"
+          if [ -z "$ERRORS" ]; then ERRORS="$(tail -c 3000 mod-build.log | tr '\n' '|')"; fi
+          echo "::error::${ERRORS}" | cut -c1-60000
       - name: Verify the built jar matches the sources
         env:
           MOD_TARGETS: ${{ matrix.target }}
