@@ -92,13 +92,26 @@ public final class Minimap {
             Arrays.fill(WAS, false);
             return;
         }
+//#if mc129
+        // 1.21.9: InputUtil принимает Window, а не GLFW-хэндл
+        net.minecraft.client.util.Window w = mc.getWindow();
+//#else
         long h = mc.getWindow().getHandle();
+//#endif
         boolean[] now = {
+//#if mc129
+                InputUtil.isKeyPressed(w, KEY_M),
+                InputUtil.isKeyPressed(w, KEY_LBRACKET),
+                InputUtil.isKeyPressed(w, KEY_RBRACKET),
+                InputUtil.isKeyPressed(w, cfg.waypointKey),
+                InputUtil.isKeyPressed(w, cfg.mapKey),
+//#else
                 InputUtil.isKeyPressed(h, KEY_M),
                 InputUtil.isKeyPressed(h, KEY_LBRACKET),
                 InputUtil.isKeyPressed(h, KEY_RBRACKET),
                 InputUtil.isKeyPressed(h, cfg.waypointKey),
                 InputUtil.isKeyPressed(h, cfg.mapKey),
+//#endif
         };
         boolean changed = false;
         if (now[0] && !WAS[0]) { cfg.minimap = !cfg.minimap; changed = true; }

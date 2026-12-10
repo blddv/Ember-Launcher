@@ -48,7 +48,11 @@ public class OrangeVisualsClient implements ClientModInitializer {
     /** Клавиша зума читается напрямую из окна: работает независимо от биндингов Minecraft. */
     private static boolean zoomHeld(MinecraftClient client) {
         if (client.getWindow() == null || CONFIG.zoomKey <= 0) return false;
+//#if mc129
+        return InputUtil.isKeyPressed(client.getWindow(), CONFIG.zoomKey);
+//#else
         return InputUtil.isKeyPressed(client.getWindow().getHandle(), CONFIG.zoomKey);
+//#endif
     }
 
     private static void tick(MinecraftClient client) {
@@ -86,8 +90,12 @@ public class OrangeVisualsClient implements ClientModInitializer {
      */
     private static void handleMenuKey(MinecraftClient client) {
         if (client.getWindow() == null || CONFIG.menuKey <= 0) return;
+//#if mc129
+        boolean down = InputUtil.isKeyPressed(client.getWindow(), CONFIG.menuKey);
+//#else
         long handle = client.getWindow().getHandle();
         boolean down = InputUtil.isKeyPressed(handle, CONFIG.menuKey);
+//#endif
         long now = System.currentTimeMillis();
 
         if (down && !menuWasDown) {

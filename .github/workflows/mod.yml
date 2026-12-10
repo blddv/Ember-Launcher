@@ -68,7 +68,9 @@ jobs:
             grep -E "\.java:[0-9]+: (error|warning):|^error:|FAILURE:|What went wrong" -A2 mod-build.log | head -120
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          ERRORS="$(grep -E "\.java:[0-9]+: error:" mod-build.log | head -40 | tr '\n' '|')"
+          # Ошибка javac многострочная: берём две строки после неё (symbol:,
+          # location:) — без этого нельзя понять, какой символ не найден.
+          ERRORS="$(grep -E "\.java:[0-9]+: error:" -A2 mod-build.log | head -160 | tr -d '\r' | tr '\n' '|')"
           if [ -z "$ERRORS" ]; then ERRORS="$(tail -c 3000 mod-build.log | tr '\n' '|')"; fi
           echo "::error::${ERRORS}" | cut -c1-60000
       - name: Verify the built jar matches the sources
