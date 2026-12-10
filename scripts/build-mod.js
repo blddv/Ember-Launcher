@@ -55,6 +55,9 @@ function targetProps(t) {
     mc124: props.mc124 || 'false',
     mc125: props.mc125 || 'false',
     mc126: props.mc126 || 'false',
+    // 1.21.9+: ввод через KeyInput/Click, мир — события пакета ...rendering.v1.world,
+    // у текстур нет setFilter. Такие места помечены //#if mc129.
+    mc129: props.mc129 || 'false',
     loom_version: props.loom_version || '1.10.1',
   };
 }

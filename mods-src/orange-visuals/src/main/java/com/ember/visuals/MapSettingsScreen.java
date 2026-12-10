@@ -176,7 +176,12 @@ public final class MapSettingsScreen extends Screen {
     }
 
     @Override
+//#if mc129
+    public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
+        int keyCode = input.key();
+//#else
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+//#endif
         if (listening != 0) {
             if (keyCode != GLFW.GLFW_KEY_ESCAPE && keyCode != GLFW.GLFW_KEY_UNKNOWN) {
                 if (listening == 1) {
@@ -192,7 +197,11 @@ public final class MapSettingsScreen extends Screen {
             clearAndInit();
             return true;
         }
+//#if mc129
+        return super.keyPressed(input);
+//#else
         return super.keyPressed(keyCode, scanCode, modifiers);
+//#endif
     }
 
     @Override

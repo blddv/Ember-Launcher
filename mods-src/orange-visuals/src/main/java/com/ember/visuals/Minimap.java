@@ -302,7 +302,10 @@ public final class Minimap {
 //#else
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(d, d, true);
 //#endif
+//#if !mc129
+
         fresh.setFilter(false, false);
+//#endif
         NativeImage img = fresh.getImage();
         if (img != null) {
 //#if mc125

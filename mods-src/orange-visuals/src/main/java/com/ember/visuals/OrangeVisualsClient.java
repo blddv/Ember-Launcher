@@ -4,7 +4,12 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 //#if !legacy
+//#if mc129
+// 1.21.9+: события мира переехали в отдельный пакет ...rendering.v1.world.
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+//#else
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+//#endif
 //#endif
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;

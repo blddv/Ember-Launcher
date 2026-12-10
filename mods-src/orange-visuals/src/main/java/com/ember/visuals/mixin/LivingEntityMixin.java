@@ -22,7 +22,11 @@ public abstract class LivingEntityMixin {
     @Inject(method = "setHealth", at = @At("HEAD"), require = 0)
     private void ember$trackHealth(float health, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
+//#if mc129
+        if (!self.getEntityWorld().isClient()) return;
+//#else
         if (!self.getWorld().isClient()) return;
+//#endif
 
         double was = self.getHealth();
         double drop = was - health;
