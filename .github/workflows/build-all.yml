@@ -71,7 +71,7 @@ jobs:
 
       - name: Build Orange Visuals (1.21.8+)
         env:
-          MOD_TARGETS: '1.21.8'
+          MOD_TARGETS: '1.21.8,1.21.11'
         run: npm run build:mod
 
       - name: Verify every mod jar matches the sources
