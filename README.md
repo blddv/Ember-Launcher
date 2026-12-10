@@ -146,9 +146,10 @@ select cron.schedule('ember-cleanup', '0 4 * * *', $$select public.ember_cleanup
 - `mods-src/orange-visuals/versions/targets.json` — матрица целей: какие версии собираются (`supported: true`) и какие профили подготовлены на будущее.
 - `mods-src/orange-visuals/versions/<версия>.properties` — версии Minecraft, Yarn, Fabric API, Java и профиль совместимости для этой версии.
 
-Сейчас собираются **Fabric 1.21.1, 1.21.4, 1.21.5 и 1.21.8** — один и тот же код, по jar на версию. Две линии сборки:
+Сейчас собираются **Fabric 1.21.1, 1.21.4, 1.21.5, 1.21.8 и 1.21.11** — один и тот же код, по jar на версию. Две линии сборки:
 
 - **Loom 1.10.1 + Gradle 8.14** — 1.21.1–1.21.5 (Java 21);
+- **Loom 1.14.8 + Gradle 9.2.1** — 1.21.8 и 1.21.11 (флаг `mc129` для ввода Click/KeyInput, событий мира в `rendering.v1.world` и текстуры без `setFilter`);
 - **Loom 1.14 + Gradle 9.2** — 1.21.6 и новее: в них GUI перешёл на `GuiRenderState` (`Matrix3x2fStack`, `RenderPipelines`).
 
 CI собирает каждый jar отдельным job'ом (`MOD_TARGETS=<версия>`, `gradle` из матрицы) и проверяет его `scripts/check-mod.js`.
