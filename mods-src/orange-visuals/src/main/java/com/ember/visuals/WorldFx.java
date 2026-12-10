@@ -37,39 +37,41 @@ public final class WorldFx {
 
     private WorldFx() {}
 
-    /**
-     * Вход из WorldRenderEvents.AFTER_ENTITIES: матрицы уже сдвинуты к камере,
-     * vertex consumers мира открыты. Свой буфер не создаём — рисуем рядом с
-     * сущностями, чтобы не конфликтовать с их отрисовкой.
-     */
+    /** Вход из WorldRenderEvents.AFTER_ENTITIES (у 1.21.9+ — из пакета ...rendering.v1.world). */
     public static void render(WorldRenderContext context) {
 //#if mc129
-        // 1.21.9: контекст отдаёт PoseStack, камеру — рендерер мира, тик-дельту
-        // берём у дельта-трекера (RenderTickCounter переименован в DeltaTracker).
+        renderModern(context);
+    }
+
+    /**
+     * 1.21.9: контекст отдаёт PoseStack, камеру — рендерер мира, тик-дельту берём
+     * у дельта-трекера. Вершинам нужна только матрица, поэтому MatrixStack.Entry
+     * собираем сами, а мировые точки переводим вычетом позиции камеры.
+     */
+    private static void renderModern(WorldRenderContext context) {
         PoseStack stack = context.matrices();
-        Camera camera = context.worldRenderer().getCamera();
+        // Камеру берём у GameRenderer: в 1.21.9 мировые данные вынесены в
+        // render state, и прежний context.worldRenderer().getCamera() пропал,
+        // а этот путь один и тот же во всех поддерживаемых версиях.
+        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
         VertexConsumerProvider consumers = context.consumers();
         if (stack == null || camera == null || consumers == null) return;
+        // Мир рисуется в чужом проходе рендера (в том числе под Sodium): исключение
+        // отсюда уронило бы игру, поэтому слой изолирован.
         try {
             float tick = MinecraftClient.getInstance().getRenderTickCounter().getDynamicDeltaTicks();
-            renderAt(stack::last, camera, tick, consumers);
+            renderAt(new MatrixStack.Entry(stack.last().pose(), new org.joml.Matrix3f()), camera, tick, consumers);
         } catch (Throwable ignored) {
             // Косметика не должна ронять игру.
         }
     }
 
-    /** 1.21.9: рисуем по одной матрице — PoseStack в общем коде не нужен. */
-    private static void renderAt(MatrixStack.Entry legacyEntry, Camera camera, float tickDelta,
+    private static void renderAt(MatrixStack.Entry entry, Camera camera, float tickDelta,
                                  VertexConsumerProvider consumers) {
         MinecraftClient mc = MinecraftClient.getInstance();
         Config cfg = OrangeVisualsClient.CONFIG;
         if (mc.player == null || mc.world == null || mc.options.hudHidden) return;
         if (!cfg.hitRange && !cfg.trajectory && !cfg.damageNumbers && !cfg.blockOutline) return;
-        // Матрица события уже в системе координат камеры: мировые точки
-        // вычитаем позицию камеры сами. MatrixStack.Entry собираем сами:
-        // в 1.21.9 вершинам нужна только матрица.
-        Matrix4f matrix = legacyEntry.getPositionMatrix();
-        MatrixStack.Entry entry = new MatrixStack.Entry(matrix, null);
         Vec3d cam = camera.getPos();
         VertexConsumer buffer = consumers.getBuffer(RenderLayer.getLines());
         Theme theme = Theme.of(cfg);
@@ -77,16 +79,19 @@ public final class WorldFx {
         if (cfg.trajectory) trajectory(mc, buffer, entry, theme, cam);
         if (cfg.blockOutline) blockOutline(mc, buffer, entry, theme, cam);
         if (cfg.damageNumbers) numbers(mc, entry, mc.textRenderer, cam, consumers);
+//#else
+        renderLegacy(context);
     }
 
-    /** 1.21.1–1.21.8: контекст отдаёт готовый MatrixStack и камеру. */
-    private static void renderLegacyContext(WorldRenderContext context) {
+    /**
+     * 1.21.1–1.21.8: контекст отдаёт готовый MatrixStack и камеру. Матрицы уже
+     * сдвинуты к камере, поэтому мировые точки переводим сдвигом на -cam.
+     */
+    private static void renderLegacy(WorldRenderContext context) {
         MatrixStack matrices = context.matrixStack();
         Camera camera = context.camera();
         VertexConsumerProvider consumers = context.consumers();
         if (matrices == null || camera == null || consumers == null) return;
-        // Мир рисуется в чужом проходе рендера (в том числе под Sodium): исключение
-        // отсюда уронило бы игру, поэтому слой изолирован.
         try {
             float tickDelta;
             //#if mc125
@@ -95,25 +100,22 @@ public final class WorldFx {
             //#else
             tickDelta = context.tickCounter().getTickDelta(false);
             //#endif
-            render(matrices, camera, tickDelta, consumers);
+            renderAt(matrices, camera, tickDelta, consumers);
         } catch (Throwable ignored) {
             // Мод косметический: молча пропускаем кадр, а не падаем.
         }
-//#else
-        renderLegacyContext(context);
 //#endif
     }
 
-    private static void render(MatrixStack matrices, Camera camera, float tickDelta,
-                               VertexConsumerProvider consumers) {
+//#if !mc129
+    private static void renderAt(MatrixStack matrices, Camera camera, float tickDelta,
+                                 VertexConsumerProvider consumers) {
         MinecraftClient mc = MinecraftClient.getInstance();
         Config cfg = OrangeVisualsClient.CONFIG;
         if (mc.player == null || mc.world == null || mc.options.hudHidden) return;
         if (!cfg.hitRange && !cfg.trajectory && !cfg.damageNumbers && !cfg.blockOutline) return;
 
         Vec3d cam = camera.getPos();
-        // Матрицы события уже сдвинуты к камере (без неё координаты вершин),
-        // поэтому мировые точки переводим в систему координат камеры сами.
         matrices.push();
         matrices.translate(-cam.x, -cam.y, -cam.z);
         RenderLayer lines = RenderLayer.getLines();
@@ -129,6 +131,7 @@ public final class WorldFx {
         if (cfg.damageNumbers) numbers(mc, matrices, text, cam, consumers);
         matrices.pop();
     }
+//#endif
 
     /** Кольцо на земле: радиус удара вокруг игрока, цвет — по здоровью игрока. */
     private static void hitRange(MinecraftClient mc, VertexConsumer buffer, MatrixStack.Entry entry,
@@ -210,6 +213,7 @@ public final class WorldFx {
         segment(buffer, entry, x0, y0, z1, x0, y1, z1, color);
     }
 
+//#if !mc129
     /** Числа урона: экранная позиция считается через матрицы камеры. */
     private static void numbers(MinecraftClient mc, MatrixStack matrices, TextRenderer text, Vec3d cam,
                                VertexConsumerProvider consumers) {
@@ -228,6 +232,9 @@ public final class WorldFx {
         }
     }
 
+//#endif
+
+//#if mc129
     /** 1.21.9: у контекста только одна матрица — собираем её сами на кадр. */
     private static void numbers(MinecraftClient mc, MatrixStack.Entry entry, TextRenderer text, Vec3d cam,
                                VertexConsumerProvider consumers) {
@@ -244,6 +251,8 @@ public final class WorldFx {
             drawNumber(text, pop, matrix, popColor(pop), consumers);
         }
     }
+
+//#endif
 
     /** Подпись TextRenderer.draw различается: в 1.21.9 тип слоя заменён флагом. */
     private static void drawNumber(TextRenderer text, DamageNumbers.Pop pop, Matrix4f matrix,
