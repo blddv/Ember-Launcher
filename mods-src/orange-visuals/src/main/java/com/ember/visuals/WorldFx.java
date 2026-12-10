@@ -2,7 +2,6 @@ package com.ember.visuals;
 
 //#if mc129
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import com.mojang.blaze3d.vertex.PoseStack;
 //#else
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 //#endif
@@ -10,7 +9,12 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
+//#if mc129
+// 1.21.9: статические слои переехали из RenderLayer в RenderLayers
+import net.minecraft.client.render.RenderLayers;
+//#else
 import net.minecraft.client.render.RenderLayer;
+//#endif
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
@@ -49,7 +53,9 @@ public final class WorldFx {
      * собираем сами, а мировые точки переводим вычетом позиции камеры.
      */
     private static void renderModern(WorldRenderContext context) {
-        PoseStack stack = context.matrices();
+        // В Yarn-маппингах 1.21.9 PoseStack называется MatrixStack: тот же класс,
+        // но теперь он отдаётся контекстом напрямую.
+        MatrixStack stack = context.matrices();
         // Камеру берём у GameRenderer: в 1.21.9 мировые данные вынесены в
         // render state, и прежний context.worldRenderer().getCamera() пропал,
         // а этот путь один и тот же во всех поддерживаемых версиях.
@@ -60,7 +66,7 @@ public final class WorldFx {
         // отсюда уронило бы игру, поэтому слой изолирован.
         try {
             float tick = MinecraftClient.getInstance().getRenderTickCounter().getDynamicDeltaTicks();
-            renderAt(new MatrixStack.Entry(stack.last().pose(), new org.joml.Matrix3f()), camera, tick, consumers);
+            renderAt(stack.peek(), camera, tick, consumers);
         } catch (Throwable ignored) {
             // Косметика не должна ронять игру.
         }
@@ -72,8 +78,9 @@ public final class WorldFx {
         Config cfg = OrangeVisualsClient.CONFIG;
         if (mc.player == null || mc.world == null || mc.options.hudHidden) return;
         if (!cfg.hitRange && !cfg.trajectory && !cfg.damageNumbers && !cfg.blockOutline) return;
-        Vec3d cam = camera.getPos();
-        VertexConsumer buffer = consumers.getBuffer(RenderLayer.getLines());
+        // 1.21.9 переименовал Camera#getPos в getCameraPos.
+        Vec3d cam = camera.getCameraPos();
+        VertexConsumer buffer = consumers.getBuffer(RenderLayers.lines());
         Theme theme = Theme.of(cfg);
         if (cfg.hitRange) hitRange(mc, buffer, entry, theme, tickDelta, cam);
         if (cfg.trajectory) trajectory(mc, buffer, entry, theme, cam);
@@ -258,13 +265,8 @@ public final class WorldFx {
     private static void drawNumber(TextRenderer text, DamageNumbers.Pop pop, Matrix4f matrix,
                                    int argb, VertexConsumerProvider consumers) {
         float x = -text.getWidth(pop.text) / 2f;
-//#if mc129
-        // 1.21.9: TextLayerType → boolean clearSrc, координаты света — int
-        text.draw(pop.text, x, 0, argb, true, matrix, consumers, true, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-//#else
         text.draw(pop.text, x, 0, argb, true, matrix, consumers,
                 TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-//#endif
     }
 
     private static float popScale(DamageNumbers.Pop pop) {

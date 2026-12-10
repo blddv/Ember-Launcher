@@ -107,7 +107,13 @@ public final class MapSettingsScreen extends Screen {
 
     static String keyName(int code) {
         try {
+//#if mc129
+            // 1.21.9: вместо кода и скан-кода принимается KeyInput
+            return InputUtil.fromKeyCode(new net.minecraft.client.input.KeyInput(code, 0, 0))
+                    .getLocalizedText().getString();
+//#else
             return InputUtil.fromKeyCode(code, 0).getLocalizedText().getString();
+//#endif
         } catch (Exception e) {
             return "клавиша " + code;
         }
