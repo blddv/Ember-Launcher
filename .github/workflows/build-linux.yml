@@ -6,7 +6,7 @@ on:
       release_tag:
         description: GitHub release tag to attach builds to
         required: true
-        default: 2.2.7D
+        default: 2.2.8
 
 permissions:
   contents: write

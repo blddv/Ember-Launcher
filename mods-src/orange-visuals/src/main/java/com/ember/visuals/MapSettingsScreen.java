@@ -107,7 +107,13 @@ public final class MapSettingsScreen extends Screen {
 
     static String keyName(int code) {
         try {
+//#if mc129
+            // 1.21.9: вместо кода и скан-кода принимается KeyInput
+            return InputUtil.fromKeyCode(new net.minecraft.client.input.KeyInput(code, 0, 0))
+                    .getLocalizedText().getString();
+//#else
             return InputUtil.fromKeyCode(code, 0).getLocalizedText().getString();
+//#endif
         } catch (Exception e) {
             return "клавиша " + code;
         }
@@ -176,7 +182,12 @@ public final class MapSettingsScreen extends Screen {
     }
 
     @Override
+//#if mc129
+    public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
+        int keyCode = input.key();
+//#else
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+//#endif
         if (listening != 0) {
             if (keyCode != GLFW.GLFW_KEY_ESCAPE && keyCode != GLFW.GLFW_KEY_UNKNOWN) {
                 if (listening == 1) {
@@ -192,7 +203,11 @@ public final class MapSettingsScreen extends Screen {
             clearAndInit();
             return true;
         }
+//#if mc129
+        return super.keyPressed(input);
+//#else
         return super.keyPressed(keyCode, scanCode, modifiers);
+//#endif
     }
 
     @Override

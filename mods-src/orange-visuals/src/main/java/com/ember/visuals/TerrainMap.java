@@ -171,7 +171,10 @@ public final class TerrainMap {
 //#else
         NativeImageBackedTexture fresh = new NativeImageBackedTexture(s, s, true);
 //#endif
+//#if !mc129
+
         fresh.setFilter(false, false);   // точные пиксели, без размытия
+//#endif
         NativeImage img = fresh.getImage();
         if (img != null) {
 //#if mc125

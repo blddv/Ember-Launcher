@@ -37,10 +37,9 @@ test('mod covers every 1.21.x version that still uses the DrawContext stack', ()
   }
   // 1.21.6–1.21.8 (GuiRenderState) собираются своим Loom 1.14 — версия в матрице.
   assert.equal(modBuilds.supportFor('fabric', '1.21.8').ok, true);
-  // 1.21.9+ сменил события ввода и setFilter у текстур: профиль есть, сборки нет
+  // 1.21.9+ сменил события ввода и setFilter у текстур — для 1.21.11 есть сборка
   const newest = modBuilds.supportFor('fabric', '1.21.11');
-  assert.equal(newest.ok, false);
-  assert.match(newest.reason, /не собран/);
+  assert.equal(newest.ok, true);
   // 1.20.x ждут отдельного legacy-слоя
   assert.equal(modBuilds.supportFor('fabric', '1.20.1').ok, false);
   // Остальные загрузчики объясняют причину
@@ -56,7 +55,8 @@ test('every supported target keeps the mod dependency range of its own version l
   // fabric.mod.json основного слоя должен пускать 1.21.x целиком: иначе jar
   // соберётся под 1.21.5, но Fabric откажется его грузить.
   const meta = JSON.parse(read('mods-src/orange-visuals/src/main/resources/fabric.mod.json'));
-  assert.match(meta.depends.minecraft, />=1\.21\.1 <1\.21\.12/);
+  // Мод собран и для 1.21.11 (последняя обфусцированная версия).
+  assert.match(meta.depends.minecraft, />=1\.21\.1 <1\.22/);
   for (const id of ['1.21.4', '1.21.1']) {
     assert.ok(modBuilds.builds()['fabric:' + id], `${id} must be in the launcher build map`);
   }

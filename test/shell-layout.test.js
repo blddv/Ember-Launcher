@@ -31,7 +31,7 @@ function renderLayout(layout) {
     EMB.esc = s => String(s);
     EMB.t = s => String(s);
     EMB.icon = n => '<svg data-icon="' + n + '"></svg>';
-    EMB.state = { view: 'home', settings: { navLayout: '${layout}' }, info: { version: '2.2.7D' } };
+    EMB.state = { view: 'home', settings: { navLayout: '${layout}' }, info: { version: '2.2.8' } };
     EMB.NAV = [
       { group: 'Игра', items: [{ id: 'home', label: 'Главная', icon: 'home' }, { id: 'instances', label: 'Сборки', icon: 'layers' }] },
       { group: 'Прочее', items: [{ id: 'settings', label: 'Настройки', icon: 'gear' }] },
@@ -100,7 +100,7 @@ test('переключение вкладки подсвечивает её в �
       EMB.esc = s => String(s);
       EMB.t = s => String(s);
       EMB.icon = n => '';
-      EMB.state = { view: 'settings', settings: { navLayout: '${layout}' }, info: { version: '2.2.7D' } };
+      EMB.state = { view: 'settings', settings: { navLayout: '${layout}' }, info: { version: '2.2.8' } };
       EMB.NAV = [{ group: 'Прочее', items: [
         { id: 'home', label: 'Главная', icon: 'home' },
         { id: 'settings', label: 'Настройки', icon: 'gear' }] }];
