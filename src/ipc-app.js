@@ -13,26 +13,69 @@ const providers = require('./providers');
 const i18n = require('./i18n');
 const { ctx } = require('./app-context');
 const { relocate } = require('./relocate');
+const { getLinuxBackend, normalizeBackend, relaunchArgs } = require('./linux-backend');
 
 function registerAppIpc() {
-  ipcMain.handle('app:info', () => ({
-    version: app.getVersion(),
-    base: dirs.base,
-    isCustom: !!readBootstrap().dataDir,
-    platform: process.platform,
-    windowDrag: require('./linux-backend').WINDOW_DRAG,
-    ozone: require('./linux-backend').LINUX_BACKEND.ozone,
-    bundledMod: mods.SUPPORTED_VERSIONS,
-    bundledModVersion: mods.bundledVersion(),
-    modTargets: mods.MOD_TARGETS,
-    modBuilds: Object.keys(mods.BUILDS),
-    loaders: instances.LOADERS,
-    javaLoaders: instances.JAVA_LOADERS,
-    rustPlatforms: rust.list(),
-    releaseRepo: updater.GITHUB_REPO,
-    language: i18n.lang(),
-    languages: i18n.langs(),
-  }));
+  ipcMain.handle('app:info', () => {
+    const backend = getLinuxBackend();
+    return {
+      version: app.getVersion(),
+      base: dirs.base,
+      isCustom: !!readBootstrap().dataDir,
+      platform: process.platform,
+      // 'js' — окно двигаем сами (X11), 'native' — CSS drag-регион (Wayland и другие ОС)
+      windowDrag: backend.mode,
+      // Фактический бэкенд окна: 'wayland' | 'x11' | 'native' (не Linux)
+      ozone: backend.ozone,
+      // Как Electron стартовал и какие бэкенды доступны в этой сессии
+      ozoneSession: backend.actual,
+      ozoneAvailable: backend.availability,
+      electron: process.versions.electron,
+      bundledMod: mods.SUPPORTED_VERSIONS,
+      bundledModVersion: mods.bundledVersion(),
+      modTargets: mods.MOD_TARGETS,
+      modBuilds: Object.keys(mods.BUILDS),
+      loaders: instances.LOADERS,
+      javaLoaders: instances.JAVA_LOADERS,
+      rustPlatforms: rust.list(),
+      releaseRepo: updater.GITHUB_REPO,
+      language: i18n.lang(),
+      languages: i18n.langs(),
+    };
+  });
+
+  // Смена оконного бэкенда (Linux): Ozone-платформу Electron выбирает до
+  // запуска JS, поэтому настройка применяется перезапуском лаунчера.
+  ipcMain.handle('linux:setBackend', (_e, value) => {
+    const next = normalizeBackend(value) || 'auto';
+    if (process.platform !== 'linux') return { restarted: false, backend: next, error: '' };
+    const backend = getLinuxBackend();
+    if (next === 'wayland' && !backend.availability.wayland) {
+      return { restarted: false, backend: next, error: i18n.t('Wayland не найден в этой сессии (нет WAYLAND_DISPLAY)') };
+    }
+    if (next === 'x11' && !backend.availability.x11) {
+      return { restarted: false, backend: next, error: i18n.t('X11 не найден в этой сессии (нет DISPLAY)') };
+    }
+    // Перезапуск лаунчера не должен терять запущенную игру: её процесс
+    // остался бы без лаунчера и без кнопки «Остановить».
+    if (ctx.running) {
+      return { restarted: false, backend: next, error: i18n.t('Сначала закройте игру: смена бэкенда перезапускает лаунчер') };
+    }
+    const previous = normalizeBackend(store.get('linuxBackend')) || 'auto';
+    store.set('linuxBackend', next); // set() сам сохраняет launcher.json
+    if (next === previous) return { restarted: false, backend: next, error: '' };
+    setTimeout(() => {
+      try {
+        app.relaunch({ args: relaunchArgs(next) });
+        app.exit(0);
+      } catch (e) {
+        // Перезапуск не удался: настройка сохранена и применится при следующем
+        // запуске лаунчера вручную.
+        console.error(i18n.t('Не удалось перезапустить лаунчер с нужным Ozone-бэкендом:'), e);
+      }
+    }, 250);
+    return { restarted: true, backend: next, error: '' };
+  });
 
   ipcMain.handle('dataDir:change', async () => {
     const r = await dialog.showOpenDialog(ctx.win, {

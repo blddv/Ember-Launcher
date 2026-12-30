@@ -20,6 +20,10 @@ contextBridge.exposeInMainWorld('ember', {
     change: () => inv('dataDir:change'),
     reset: () => inv('dataDir:reset'),
   },
+  // Linux: оконный бэкенд (Wayland / X11). Смена перезапускает лаунчер.
+  linux: {
+    setBackend: backend => inv('linux:setBackend', backend),
+  },
   versions: () => inv('versions:list'),
   loaderVersions: (loader, mc) => inv('loader:versions', { loader, mc }),
   rust: {

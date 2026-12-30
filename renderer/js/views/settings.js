@@ -217,6 +217,27 @@ EMB.views.settings = function viewSettings() {
       ${!u.available && u.latest ? `<div class="hint" style="margin-top:8px">${t('Загрузка и установка: лаунчер ставит обновление и перезапускается автоматически.')}</div>` : ''}
     </div>`;
 
+  // Linux: выбор оконного бэкенда. Ozone-платформу Electron выбирает до
+  // запуска JS, поэтому смена бэкенда сохраняется и перезапускает лаунчер.
+  const info = EMB.state.info || {};
+  const linuxCard = info.platform === 'linux' ? (() => {
+    const pref = s.linuxBackend === 'wayland' || s.linuxBackend === 'x11' ? s.linuxBackend : 'auto';
+    const avail = info.ozoneAvailable || { wayland: false, x11: true };
+    const running = info.ozone === 'wayland' ? 'Wayland' : info.ozone === 'x11' ? 'X11' : '—';
+    return `
+      <div class="card" id="linux-card">
+        <h3>${t('Окно на Linux')}</h3>
+        <div class="field"><label>${t('Графический бэкенд')}</label>
+          <select class="input" id="linux-backend">
+            <option value="auto" ${pref === 'auto' ? 'selected' : ''}>${t('Автоматически (по сессии)')}</option>
+            <option value="wayland" ${pref === 'wayland' ? 'selected' : ''} ${avail.wayland ? '' : 'disabled'}>${t('Wayland (нативный)')}</option>
+            <option value="x11" ${pref === 'x11' ? 'selected' : ''} ${avail.x11 ? '' : 'disabled'}>${t('X11 / XWayland (совместимость)')}</option>
+          </select>
+          <div class="hint">${t('Сейчас: {mode}. Смена бэкенда перезапускает лаунчер.', { mode: running })}</div>
+        </div>
+      </div>`;
+  })() : '';
+
   return `
     <h1 class="page-title">${t('Настройки')}</h1>
     <p class="page-sub">${t('Производительность, окно, источники модов, Orange Visuals и папка данных.')}</p>
@@ -272,6 +293,7 @@ EMB.views.settings = function viewSettings() {
           <div class="hint">${t('Подставляется при запуске Horizon и Rustcraft. Пусто — ник придумает сам движок. На Java-сборки не влияет.')}</div>
         </div>
       </div>
+      ${linuxCard}
       <div class="card">
         <h3>${t('Источники модов')}</h3>
         <div class="field"><label>${t('GitHub токен (необязательно)')}</label>

@@ -166,7 +166,6 @@
   "Загрузчик модов": "Loader de mods",
   "Закрыть": "Cerrar",
   "Запуск": "Inicio",
-  "Запущено под Wayland: если мышь не работает, добавьте --ozone-platform=x11": "Iniciado bajo Wayland: si el ratón no funciona, añada --ozone-platform=x11",
   "Зум: {name}": "Zoom: {name}",
   "ИГРА ЗАПУЩЕНА": "JUEGO INICIADO",
   "ИГРАЕТ": "JUGA",
@@ -510,5 +509,15 @@
   "снапшот": "snapshot",
   "собственный мод EMBER · Minecraft 1.21.1 Fabric": "mod propio EMBER · Minecraft 1.21.1 Fabric",
   "суммарно в игре": "en total en el juego",
-  "тест": "test"
+  "тест": "test",
+  "Окно на Linux": "Ventana en Linux",
+  "Графический бэкенд": "Motor gráfico",
+  "Автоматически (по сессии)": "Automático (según la sesión)",
+  "Wayland (нативный)": "Wayland (nativo)",
+  "X11 / XWayland (совместимость)": "X11 / XWayland (compatibilidad)",
+  "Сейчас: {mode}. Смена бэкенда перезапускает лаунчер.": "Ahora: {mode}. Cambiar el motor reinicia el launcher.",
+  "Бэкенд окна изменён — лаунчер перезапускается…": "Motor de ventana cambiado: reiniciando el launcher…",
+  "Wayland не найден в этой сессии (нет WAYLAND_DISPLAY)": "Wayland no está disponible en esta sesión (sin WAYLAND_DISPLAY)",
+  "X11 не найден в этой сессии (нет DISPLAY)": "X11 no está disponible en esta sesión (sin DISPLAY)",
+  "Сначала закройте игру: смена бэкенда перезапускает лаунчер": "Cierra el juego primero: cambiar el motor reinicia el launcher"
 }

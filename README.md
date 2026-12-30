@@ -61,6 +61,8 @@
 
 ## Запуск из исходников
 
+Нужен Node.js 22.12+ (Electron 45) и npm.
+
 ```bash
 npm install
 npm start
@@ -182,6 +184,7 @@ src/
   rust.js            движки Horizon и Rustcraft: релизы, загрузка, подготовка, запуск
   horizon.js         реестр модов Horizon: поиск, установка, horizon-mods.txt
   store.js           настройки (launcher.json)
+  linux-backend.js   оконный бэкенд Linux: Wayland / X11 и перетаскивание окна
 renderer/            интерфейс (HTML/CSS/JS)
 mods/                готовые jar мода Orange Visuals (по одному на версию)
 mods-src/            исходники мода (Fabric; jar на каждую поддерживаемую версию)
@@ -231,32 +234,54 @@ vercel.json          страница в корне + /api/* функции
 - Проверка подготовки Horizon на машине с 2 ГБ ОЗУ упирается в память генератора данных (нужно ~4 ГБ). На обычном ПК подготовка проходит целиком.
 - На данный момент Horizon ВООБЩЕ не запускается.
 
-## Linux / KDE Plasma: окно не реагирует на мышь, курсор пропадает
+## Linux: Wayland и X11 (окно, мышь, перетаскивание)
 
-Лаунчер — Electron 31 с окном без рамки (`frame: false`) и своим титульбаром. Раньше титульбар таскался через CSS `-webkit-app-region: drag`: Electron сообщает такой прямоугольник оконному менеджеру как «заголовок окна», и KWin забирает себе все mouse-события в нём (это не баг лаунчера, а контракт API: [electron#1354](https://github.com/electron/electron/issues/1354)). Под KWin (Plasma 5.27/6, Wayland и XWayland) такой нативный захват указателя может не отпуститься после клика/перетаскивания: KWin скрывает курсор на время move-grab, и клики перестают доходить **во всё окно** (см. [KDE 483494](https://bugs.kde.org/show_bug.cgi?id=483494), исправлено в Plasma 6.1, и [electron#49907](https://github.com/electron/electron/issues/49907)). Второй, независимый источник тех же симптомов — нативный Wayland-бэкенд Electron 31: события `wl_pointer` приходят в процесс, но не доставляются окну, а курсор поверхности не рисуется ([electron#49905](https://github.com/electron/electron/issues/49905), [electron#28768](https://github.com/electron/electron/issues/28768)). Часто его включают сами, прописывая `ELECTRON_OZONE_PLATFORM_HINT=auto` для чёткости шрифтов Electron-приложений.
+Лаунчер — Electron 45 с окном без рамки (`frame: false`) и своим титульбаром. Ozone-платформу Electron выбирает **до** запуска JS, поэтому бэкенд окна — это либо нативный Wayland, либо X11/XWayland, и выбирается он на старте процесса.
 
-**Что сделано в коде (начиная с этой правки):**
+**Как выбирается бэкенд**
 
-- Ярлык `.deb`/`tar.gz` (`build.linux.executableArgs`) и AppImage теперь запускаются с `--ozone-platform=x11` — рабочий для Electron 31 путь. Если процесс всё равно стартовал под Wayland (например, глобально задан `ELECTRON_OZONE_PLATFORM_HINT=auto`, который Electron обрабатывает **до** запуска JS), `main.js` один раз перезапускает лаунчер с явным `--ozone-platform=x11`. Уважается явный `--ozone-platform=...` в командной строке; вернуть Wayland можно переменной `EMBER_OZONE_PLATFORM=wayland` или `=auto` (тогда нужны Plasma с исправлениями и свежий Electron).
-- На Linux/X11 `-webkit-app-region: drag` отключён (`body.js-drag`): окно двигается из main-процесса по `screen.getCursorScreenPoint()` + `win.setPosition()`, а кнопки титульбара остаются кликабельными. Двойной клик по титульбару разворачивает окно. На Windows и macOS всё как раньше. Если перезапуск в X11 не удался и лаунчер остался под нативным Wayland, клики работают, но перетаскивать окно за титульбар не получится (`setPosition` на Wayland игнорируется) — двигайте его за рамку KWin (Alt+перетаскивание).
+- По умолчанию «авто»: в Wayland-сессии (`WAYLAND_DISPLAY` или `XDG_SESSION_TYPE=wayland`) окно нативное Wayland, в X11-сессии — X11. Ярлык `.deb`/`tar.gz`/AppImage больше не заставляет X11 (`build.linux.executableArgs` убран).
+- Переключается в лаунчере: **Настройки → Окно на Linux → Графический бэкенд**: «Автоматически (по сессии)», «Wayland (нативный)», «X11 / XWayland». Смена бэкенда перезапускает лаунчер (пока запущена игра — недоступна, иначе игра осталась бы без лаунчера). Недоступные в сессии пункты (нет `WAYLAND_DISPLAY` или нет `DISPLAY`) выключены.
+- Переменная окружения `EMBER_OZONE_PLATFORM=wayland|x11|auto` и флаг `--ozone-platform=...` важнее настройки. Приоритет: флаг командной строки → `EMBER_OZONE_PLATFORM` → настройка лаунчера → `ELECTRON_OZONE_PLATFORM_HINT` → авто по сессии. Перезапуск ради смены бэкенда делается один раз (страховка `EMBER_BACKEND_RELAUNCH`), чтобы не уйти в цикл.
 
-**Если проблема уже проявилась / сборка старее:**
+**Что под капотом (два способа таскать frameless-окно)**
+
+- **Wayland** (`windowDrag: native`): окно двигает композитор через CSS `-webkit-app-region: drag`. Иначе никак: `win.setPosition()`, `setBounds()` и `screen.getCursorScreenPoint()` под Wayland не работают (протокол запрещает приложению позиционировать окно и читать глобальный курсор, [electron#53794](https://github.com/electron/electron/issues/53794)). Двойной клик по заголовку в этой зоне композитор не видит, поэтому окно разворачивается кнопкой титульбара (в KDE/GNOME работают и их собственные сочетания). Программный размер окна под Wayland тоже ограничен — «развернуть» работает, произвольный ресайз из кода композитор может отклонить.
+- **X11/XWayland** (`windowDrag: js`): drag-регион отключён (`body.js-drag`), окно двигается из main-процесса по `screen.getCursorScreenPoint()` + `win.setPosition()`, кнопки титульбара остаются кликабельными, двойной клик разворачивает окно. Это обход [electron#1354](https://github.com/electron/electron/issues/1354): Electron отдаёт такой прямоугольник оконному менеджеру как «заголовок окна», KWin забирает mouse-события себе, а под Plasma до 6.1 захват указателя мог «залипнуть» ([KDE 483494](https://bugs.kde.org/show_bug.cgi?id=483494), [electron#49907](https://github.com/electron/electron/issues/49907)).
+- Windows и macOS — как раньше, через CSS drag-регион.
+
+**Если мышь/клики не работают**
 
 ```bash
-# проверить, какая сессия и не включён ли глобально Wayland для Electron
-echo "$XDG_SESSION_TYPE | WAYLAND_DISPLAY=$WAYLAND_DISPLAY | ELECTRON_OZONE_PLATFORM_HINT=$ELECTRON_OZONE_PLATFORM_HINT"
-
-# снять залипший захват указателя: Esc, затем Alt+Tab / клик по другому окну;
-# если не помогло — закрыть лаунчер клавиатурой (Alt+F4) и запустить заново
-
-# запустить через XWayland (для AppImage / deb-бинарника / исходников)
-./EMBER-Launcher-2.2.6-A-linux-x86_64.AppImage --ozone-platform=x11
-npm start -- --ozone-platform=x11
+# какая сессия и какие дисплеи доступны процессу
+echo "$XDG_SESSION_TYPE | WAYLAND_DISPLAY=$WAYLAND_DISPLAY | DISPLAY=$DISPLAY | ELECTRON_OZONE_PLATFORM_HINT=$ELECTRON_OZONE_PLATFORM_HINT"
 ```
 
-В KDE можно добавить `--ozone-platform=x11` в ярлык приложения (ПКМ по иконке → Свойства → Программа → аргументы) или выбрать сессию **«Plasma (X11)»** на экране входа. Если курсор исчезает не только в лаунчере, но и везде — обновите Plasma/KWin (дефект KWin 6.2.x с невидимым курсором) либо, в виртуальной машине, задайте `KWIN_FORCE_SW_CURSOR=1`. При подозрении на драйвер/GPU попробуйте `--disable-gpu`.
+Фактический бэкенд виден в **Настройки → Окно на Linux** («Сейчас: Wayland» / «Сейчас: X11»).
 
-Electron 31.7.7 (2024) уже не поддерживается; часть Wayland-багов исправлена в свежих ветках, но начиная с Electron 38 нативный Wayland стал **умолчанием** (`--ozone-platform=auto`), поэтому при обновлении движка флаг `--ozone-platform=x11` нужно сохранить. Если Wayland вам нужен сознательно: `EMBER_OZONE_PLATFORM=wayland` (добавляет `--enable-features=WaylandWindowDecorations` для рамок frameless-окна) или `EMBER_OZONE_PLATFORM=auto`.
+```bash
+# принудительно X11/XWayland (для AppImage, deb, исходников)
+./EMBER-Launcher-…-linux-x86_64.AppImage --ozone-platform=x11
+EMBER_OZONE_PLATFORM=x11 npm start
+
+# принудительно нативный Wayland
+EMBER_OZONE_PLATFORM=wayland npm start
+```
+
+- В KDE флаг можно добавить в ярлык (ПКМ по иконке → Свойства → Программа → аргументы) или выбрать сессию **«Plasma (X11)»** на экране входа.
+- Залипший захват указателя: Esc, затем Alt+Tab или клик по другому окну; если не помогло — Alt+F4 и запустить лаунчер заново.
+- Если курсор пропадает не только в лаунчере — обновите Plasma/KWin (дефект KWin 6.2.x с невидимым курсором) либо в виртуальной машине задайте `KWIN_FORCE_SW_CURSOR=1`.
+- При подозрении на драйвер/GPU попробуйте `--disable-gpu`.
+
+**Игра под Wayland**
+
+Minecraft (LWJGL/GLFW) окно нативного Wayland не умеет — игра открывается через XWayland, поэтому в Wayland-сессии должен быть доступен `DISPLAY` (в KDE XWayland включён по умолчанию, `xorg-xwayland` в Arch/Fedora). Лаунчер запустится и без XWayland, но игра не сможет открыть окно — включите XWayland в настройках сессии или запустите сессию X11. Rust-движки (Horizon/Rustcraft) требуют системные библиотеки (`libasound2`, `libudev1`, `libxkbcommon0`) — если их нет, окно падения подскажет, что доустановить.
+
+**Почему Electron 45**
+
+Electron 31.7.7 (2024) не поддерживается, а его нативный Wayland под KWin терял ввод: события `wl_pointer` приходили в процесс, но не доставлялись окну, курсор поверхности не рисовался ([electron#49905](https://github.com/electron/electron/issues/49905), [electron#28768](https://github.com/electron/electron/issues/28768)). Поэтому движок обновлён до Electron 45 (Chromium 156, Node 24): на нём нативный Wayland — рабочий путь по умолчанию, а не аварийный. X11-фолбэк остаётся на случай дефектов конкретного композитора — например, зависания ввода после drag-and-drop в Plasma 6.6 ([electron#49907](https://github.com/electron/electron/issues/49907)).
+
+Обратная сторона обновления: Electron 45 поддерживает Windows 10+ и macOS 13 (Ventura) и новее, а на Linux — актуальные поддерживаемые дистрибутивы. Для Windows 7/8.1 и старых macOS остаются предыдущие сборки лаунчера (2.2.7 и раньше) — они работают на Electron 31.
 
 ## macOS: «приложение повреждено» или блокировка Gatekeeper
 

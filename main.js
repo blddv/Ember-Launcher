@@ -8,7 +8,7 @@ const store = require('./src/store');
 const { dirs } = require('./src/paths');
 const updater = require('./src/updater');
 const i18n = require('./src/i18n');
-const { LINUX_BACKEND } = require('./src/linux-backend');
+const { getLinuxBackend, markRelaunchFailed, relaunchArgs } = require('./src/linux-backend');
 const { ctx, send } = require('./src/app-context');
 const { createWindow, createTray, registerWindowIpc } = require('./src/window');
 const { registerCrashIpc } = require('./src/crash-window');
@@ -38,19 +38,21 @@ function bootstrap() {
 }
 
 app.whenReady().then(() => {
-  // Бэкенд Ozone выбирается Electron'ом до старта JS: если нужен другой,
-  // перезапускаемся до создания окон. Флаг-страховка в окружении не даёт
-  // уйти в бесконечный рестарт.
-  if (LINUX_BACKEND.relaunch) {
+  // Ozone-платформу (Wayland или X11) Electron выбирает до старта JS, поэтому
+  // выбранный в настройках бэкенд применяется перезапуском — до создания окон.
+  // Флаг-страховка в окружении не даёт уйти в бесконечный рестарт.
+  const backend = getLinuxBackend();
+  if (backend.relaunch) {
     process.env.EMBER_BACKEND_RELAUNCH = '1';
     try {
-      app.relaunch({ args: process.argv.slice(1).concat(LINUX_BACKEND.relaunch) });
+      app.relaunch({ args: relaunchArgs(backend.desired) });
       app.exit(0);
       return;
     } catch (e) {
-      // Например, AppImage не смог перезапуститься: работаем дальше без рестарта,
-      // drag-регион уже отключён, поэтому клики должны доходить и под Wayland.
+      // Например, AppImage не смог перезапуститься: работаем дальше на том,
+      // что реально запущено (перетаскивание окна не сломается).
       console.error(i18n.t('Не удалось перезапустить лаунчер с нужным Ozone-бэкендом:'), e);
+      markRelaunchFailed();
     }
   }
   bootstrap();

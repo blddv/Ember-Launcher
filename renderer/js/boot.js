@@ -14,10 +14,6 @@ async function boot() {
     document.body.classList.add('js-drag');
     EMB.events.setupManualWindowDrag();
   }
-  // Явный opt-in в нативный Wayland: на Electron 31 под KWin ввод может пропасть
-  if (EMB.state.info.ozone === 'wayland' || EMB.state.info.ozone === 'auto') {
-    EMB.toast(t('Запущено под Wayland: если мышь не работает, добавьте --ozone-platform=x11'), 'err');
-  }
   // Только локальные данные нужны для первого кадра. Сетевые запросы не
   // должны задерживать окно при медленном соединении или отсутствии сети.
   const [settings, accounts, r, st] = await Promise.all([

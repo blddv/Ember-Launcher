@@ -352,6 +352,11 @@ async function launch(opts) {
   report({ stage: 'Запуск', text: nativeClient ? 'Запускаю клиент на Rust…' : 'Запускаю Minecraft…' });
   onLog(`> ${javaBin}\n`);
   if (loaderVersion) onLog(`> загрузчик: ${loaderVersion}\n`);
+  // Wayland-сессия без XWayland: LWJGL/GLFW не умеет нативные окна Wayland,
+  // игре нужен DISPLAY — иначе окно не появится, а в логе будет тишина.
+  if (process.platform === 'linux' && !process.env.DISPLAY) {
+    onLog('> Wayland без XWayland: для окна Minecraft нужен DISPLAY (включите XWayland в композиторе)\n');
+  }
   // detached: игра живёт в своей группе процессов и не закрывается вместе с лаунчером
   const proc = spawn(javaBin, args, { cwd: gameDir, windowsHide: true, detached: true });
   watchGameProcess(proc, onLog, onExit);

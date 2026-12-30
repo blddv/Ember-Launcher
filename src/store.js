@@ -19,6 +19,9 @@ const DEFAULTS = {
   rustPlayerName: '',       // ник в Minecraft на Rust (Horizon --name, Rustcraft)
   // Интерфейс
   animations: true,
+  // Linux: оконный бэкенд — 'auto' (по сессии), 'wayland' или 'x11'.
+  // Применяется перезапуском: Ozone-платформу Electron выбирает до старта JS.
+  linuxBackend: 'auto',
   // Раскладка навигации: 'top' — вкладки в верхней панели, 'left' — боковая колонка
   navLayout: 'top',
   // Ключи и токены
