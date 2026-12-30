@@ -4,6 +4,11 @@
   "package": "com.ember.visuals.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": ["GameRendererMixin", "InGameHudMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "GameRendererMixin",
+    "InGameHudMixin",
+    "EntityRendererMixin",
+    "LivingEntityMixin"
+  ],
+  "injectors": { "defaultRequire": 0 }
 }

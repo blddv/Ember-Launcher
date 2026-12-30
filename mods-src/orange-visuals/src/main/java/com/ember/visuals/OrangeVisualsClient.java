@@ -3,6 +3,14 @@ package com.ember.visuals;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+//#if !legacy
+//#if mc129
+// 1.21.9+: события мира переехали в отдельный пакет ...rendering.v1.world.
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+//#else
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+//#endif
+//#endif
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
@@ -26,13 +34,25 @@ public class OrangeVisualsClient implements ClientModInitializer {
         MusicPlayer.setRepeat(CONFIG.musicRepeat);
 
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> HudOverlay.render(drawContext));
+        //#if !legacy
+        // Мировой слой мода: событие Fabric вместо инжекта в WorldRenderer.render —
+        // сигнатура этого метода меняется почти в каждой версии игры, а событие
+        // даёт уже готовые матрицы, камеру и тик-дельту. Ссылку на метод не
+        // используем: тканые события зовут обработчик с дополнительным аргументом,
+        // а лямбда с одним параметром остаётся верной во всех версиях API.
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> WorldFx.render(context));
+        //#endif
         ClientTickEvents.END_CLIENT_TICK.register(OrangeVisualsClient::tick);
     }
 
     /** Клавиша зума читается напрямую из окна: работает независимо от биндингов Minecraft. */
     private static boolean zoomHeld(MinecraftClient client) {
         if (client.getWindow() == null || CONFIG.zoomKey <= 0) return false;
+//#if mc129
+        return InputUtil.isKeyPressed(client.getWindow(), CONFIG.zoomKey);
+//#else
         return InputUtil.isKeyPressed(client.getWindow().getHandle(), CONFIG.zoomKey);
+//#endif
     }
 
     private static void tick(MinecraftClient client) {
@@ -41,7 +61,20 @@ public class OrangeVisualsClient implements ClientModInitializer {
         zoomProgress += (target - zoomProgress) * 0.35;
         if (Math.abs(target - zoomProgress) < 0.001) zoomProgress = target;
 
+        boolean playing = client.player != null && client.world != null && client.currentScreen == null;
+        if (client.player != null) {
+            // Входящий урон: число появляется над игроком, если он включил числа урона
+            double taken = Combat.selfHealthDrop(client.player.getHealth());
+            if (taken > 0.05 && CONFIG.damageNumbers && CONFIG.damageSelf) {
+                DamageNumbers.add(client.player.getX(), client.player.getBoundingBox().maxY + 0.4,
+                        client.player.getZ(), taken, false, false);
+            }
+        }
+        Session.tick(playing);
+        Presence.tick(client, CONFIG);
         Clicks.tick(client);
+        Crosshair.tick(client);
+        Combat.tick(client);
         Minimap.tick(client);
         handleMenuKey(client);
 
@@ -57,8 +90,12 @@ public class OrangeVisualsClient implements ClientModInitializer {
      */
     private static void handleMenuKey(MinecraftClient client) {
         if (client.getWindow() == null || CONFIG.menuKey <= 0) return;
+//#if mc129
+        boolean down = InputUtil.isKeyPressed(client.getWindow(), CONFIG.menuKey);
+//#else
         long handle = client.getWindow().getHandle();
         boolean down = InputUtil.isKeyPressed(handle, CONFIG.menuKey);
+//#endif
         long now = System.currentTimeMillis();
 
         if (down && !menuWasDown) {
