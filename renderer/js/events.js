@@ -575,6 +575,8 @@ document.addEventListener('change', async e => {
     window.ember.settings.save({ language: el.value }).catch(() => {});
     return;
   }
+  // Linux: смена оконного бэкенда (Wayland / X11) — с сохранением и перезапуском
+  if (el.id === 'linux-backend') return EMB.actions.setLinuxBackend(el.value);
   if (el.id === 'home-inst' || el.id === 'target-inst') {
     const id = el.value;
     EMB.state.selected = id;

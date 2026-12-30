@@ -21,6 +21,8 @@ def flags = [
     mc125: (project.findProperty('mc125') ?: 'false').toString() == 'true',
     // 1.21.6+ отдали GUI на GuiRenderState: Matrix3x2fStack и RenderPipeline
     mc126: (project.findProperty('mc126') ?: 'false').toString() == 'true',
+    // 1.21.9+ переписал ввод (KeyInput/Click), события мира и текстуры
+    mc129: (project.findProperty('mc129') ?: 'false').toString() == 'true',
     // 1.20.x: мирового слоя нет, его файлы исключены из сборки — регистрацию
     // события нужно прятать препроцессором, иначе javac не найдёт класс.
     legacy: legacy,

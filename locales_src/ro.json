@@ -166,7 +166,6 @@
   "Загрузчик модов": "Loader de module",
   "Закрыть": "Închide",
   "Запуск": "Lansare",
-  "Запущено под Wayland: если мышь не работает, добавьте --ozone-platform=x11": "Lansat sub Wayland: dacă mouse-ul nu funcționează, adăugați --ozone-platform=x11",
   "Зум: {name}": "Zoom: {name}",
   "ИГРА ЗАПУЩЕНА": "JOC LANCEAZĂ",
   "ИГРАЕТ": "JOACĂ",
@@ -510,5 +509,15 @@
   "снапшот": "snapshot",
   "собственный мод EMBER · Minecraft 1.21.1 Fabric": "propriul mod EMBER · Minecraft 1.21.1 Fabric",
   "суммарно в игре": "în total în joc",
-  "тест": "test"
+  "тест": "test",
+  "Окно на Linux": "Fereastră pe Linux",
+  "Графический бэкенд": "Backend grafic",
+  "Автоматически (по сессии)": "Automat (după sesiune)",
+  "Wayland (нативный)": "Wayland (nativ)",
+  "X11 / XWayland (совместимость)": "X11 / XWayland (compatibilitate)",
+  "Сейчас: {mode}. Смена бэкенда перезапускает лаунчер.": "Acum: {mode}. Schimbarea backendului repornește launcherul.",
+  "Бэкенд окна изменён — лаунчер перезапускается…": "Backendul ferestrei a fost schimbat — launcherul se repornește…",
+  "Wayland не найден в этой сессии (нет WAYLAND_DISPLAY)": "Wayland nu este disponibil în această sesiune (lipsește WAYLAND_DISPLAY)",
+  "X11 не найден в этой сессии (нет DISPLAY)": "X11 nu este disponibil în această sesiune (lipsește DISPLAY)",
+  "Сначала закройте игру: смена бэкенда перезапускает лаунчер": "Închideți mai întâi jocul: schimbarea backendului repornește launcherul"
 }

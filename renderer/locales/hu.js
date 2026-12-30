@@ -173,7 +173,6 @@
   "Загрузчик модов": "Mod-loader",
   "Закрыть": "Bezárás",
   "Запуск": "Indulás",
-  "Запущено под Wayland: если мышь не работает, добавьте --ozone-platform=x11": "Wayland alatt indul: ha a egérmúk még nem működik, adjon hozzá --ozone-platform=x11",
   "Зум: {name}": "Zoom: {name}",
   "ИГРА ЗАПУЩЕНА": "JÁTÉK ELINDULT",
   "ИГРАЕТ": "JÁTÉK",
@@ -517,5 +516,16 @@
   "снапшот": "snapshot",
   "собственный мод EMBER · Minecraft 1.21.1 Fabric": "saját EMBER mod · Minecraft 1.21.1 Fabric",
   "суммарно в игре": "összesen a játékban",
-  "тест": "teszt",  };
+  "тест": "teszt",
+  "Окно на Linux": "Ablak Linuxon",
+  "Графический бэкенд": "Grafikus backend",
+  "Автоматически (по сессии)": "Automatikus (munkamenet szerint)",
+  "Wayland (нативный)": "Wayland (natív)",
+  "X11 / XWayland (совместимость)": "X11 / XWayland (kompatibilitás)",
+  "Сейчас: {mode}. Смена бэкенда перезапускает лаунчер.": "Jelenleg: {mode}. A backend váltása újraindítja a launchert.",
+  "Бэкенд окна изменён — лаунчер перезапускается…": "Az ablak backendje megváltozott — a launcher újraindul…",
+  "Wayland не найден в этой сессии (нет WAYLAND_DISPLAY)": "A Wayland nem érhető el ebben a munkamenetben (nincs WAYLAND_DISPLAY)",
+  "X11 не найден в этой сессии (нет DISPLAY)": "Az X11 nem érhető el ebben a munkamenetben (nincs DISPLAY)",
+  "Сначала закройте игру: смена бэкенда перезапускает лаунчер": "Először zárd be a játékot: a backend váltása újraindítja a launchert",
+  };
 });

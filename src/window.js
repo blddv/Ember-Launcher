@@ -1,10 +1,10 @@
-// Окно лаунчера, трей и перетаскивание окна (Linux/X11).
+// Окно лаунчера, трей и перетаскивание окна (Linux: Wayland и X11).
 const { app, BrowserWindow, Tray, Menu, nativeImage, screen, ipcMain } = require('electron');
 const path = require('path');
 const store = require('./store');
 const i18n = require('./i18n');
 const { ctx } = require('./app-context');
-const { WINDOW_DRAG, LINUX_BACKEND } = require('./linux-backend');
+const { getLinuxBackend, windowDragMode } = require('./linux-backend');
 
 const TRAY_ICON = path.join(__dirname, '..', 'assets', 'icon.png');
 
@@ -89,9 +89,11 @@ function quitForReal() {
   app.quit();
 }
 
-// Перетаскивание без -webkit-app-region: drag (Linux/X11). Нативный регион
-// забирает все mouse-события у страницы (electron/electron#1354), а KWin
+// Перетаскивание без -webkit-app-region: drag (только Linux/X11). Нативный
+// регион забирает все mouse-события у страницы (electron/electron#1354), а KWin
 // может не отпустить захват указателя: курсор скрыт, клики не доходят.
+// Под Wayland этот путь не используется: там окно двигает композитор, а
+// setPosition()/getCursorScreenPoint() не работают (mode 'native').
 function registerWindowIpc() {
   ipcMain.handle('win:min', () => ctx.win && ctx.win.minimize());
   ipcMain.handle('win:max', () => {
@@ -102,8 +104,8 @@ function registerWindowIpc() {
 
   ipcMain.handle('win:dragStart', () => {
     // getCursorScreenPoint() на Wayland возвращает {0,0} (electron#53794),
-    // поэтому если рестарт в X11 не удался — просто не двигаем окно.
-    if (WINDOW_DRAG !== 'js' || LINUX_BACKEND.ozone !== 'x11' || windowDrag ||
+    // поэтому вне X11 окно так не двигаем — там работает CSS drag-регион.
+    if (windowDragMode() !== 'js' || getLinuxBackend().ozone !== 'x11' || windowDrag ||
         !ctx.win || ctx.win.isDestroyed() || ctx.win.isMaximized()) return false;
     const start = screen.getCursorScreenPoint();
     const bounds = ctx.win.getBounds();

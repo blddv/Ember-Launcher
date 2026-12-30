@@ -173,7 +173,6 @@
     "Загрузчик модов": "Loader modů",
     "Закрыть": "Zavřít",
     "Запуск": "Spuštění",
-    "Запущено под Wayland: если мышь не работает, добавьте --ozone-platform=x11": "Spuštěno pod Wayland: pokud nezpracuje myš, přidejte --ozone-platform=x11",
     "Зум: {name}": "Zoom: {name}",
     "ИГРА ЗАПУЩЕНА": "HRA JE SPUSTĚNA",
     "ИГРАЕТ": "HRÁ",
@@ -518,5 +517,15 @@
     "собственный мод EMBER · Minecraft 1.21.1 Fabric": "vlastní mod EMBER · Minecraft 1.21.1 Fabric",
     "суммарно в игре": "celkem v hře",
     "тест": "test",
+    "Окно на Linux": "Okno v Linuxu",
+    "Графический бэкенд": "Grafický backend",
+    "Автоматически (по сессии)": "Automaticky (podle relace)",
+    "Wayland (нативный)": "Wayland (nativní)",
+    "X11 / XWayland (совместимость)": "X11 / XWayland (kompatibilita)",
+    "Сейчас: {mode}. Смена бэкенда перезапускает лаунчер.": "Nyní: {mode}. Změna backendu restartuje launcher.",
+    "Бэкенд окна изменён — лаунчер перезапускается…": "Backend okna změněn — launcher se restartuje…",
+    "Wayland не найден в этой сессии (нет WAYLAND_DISPLAY)": "Wayland není v této relaci dostupný (chybí WAYLAND_DISPLAY)",
+    "X11 не найден в этой сессии (нет DISPLAY)": "X11 není v této relaci dostupný (chybí DISPLAY)",
+    "Сначала закройте игру: смена бэкенда перезапускает лаунчер": "Nejprve zavřete hru: změna backendu restartuje launcher",
   };
 });

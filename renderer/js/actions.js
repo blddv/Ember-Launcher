@@ -104,6 +104,26 @@ EMB.actions.saveSettings = async function saveSettings() {
   }
 };
 
+// Linux: выбор оконного бэкенда (Wayland / X11). Main-процесс сохраняет
+// настройку и перезапускает лаунчер: Ozone-платформу Electron выбирает до
+// запуска JS, на ходу её не переключить.
+EMB.actions.setLinuxBackend = async function setLinuxBackend(value) {
+  const next = value === 'wayland' || value === 'x11' ? value : 'auto';
+  try {
+    const r = await window.ember.linux.setBackend(next);
+    if (r && r.error) {
+      EMB.toast(r.error, 'err');
+      return EMB.renderView();
+    }
+    EMB.state.settings = { ...EMB.state.settings, linuxBackend: next };
+    if (r && r.restarted) return EMB.toast(t('Бэкенд окна изменён — лаунчер перезапускается…'), 'ok');
+    EMB.renderView();
+  } catch (e) {
+    EMB.toast(e.message, 'err');
+    EMB.renderView();
+  }
+};
+
 EMB.actions.applyPerf = async function applyPerf() {
   const inst = EMB.selectedInst();
   if (!inst) return EMB.toast(t('Выберите сборку во вкладке «Сборки»'), 'err');

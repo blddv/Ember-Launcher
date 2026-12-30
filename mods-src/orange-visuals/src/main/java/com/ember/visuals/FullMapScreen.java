@@ -170,8 +170,16 @@ public final class FullMapScreen extends Screen {
 
     // ---------- мышь ----------
 
+//#if mc129
+    @Override
+    public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) {
+        double mouseX = click.x();
+        double mouseY = click.y();
+        int button = click.button();
+//#else
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+//#endif
         if (button == 0 && inside(mouseX, mouseY)) {
             dragging = true;
             dragMoved = false;
@@ -183,21 +191,45 @@ public final class FullMapScreen extends Screen {
             removeNearest(mouseX, mouseY);
             return true;
         }
+//#if mc129
+        return super.mouseClicked(click, doubled);
+//#else
         return super.mouseClicked(mouseX, mouseY, button);
+//#endif
     }
 
+//#if mc129
+    @Override
+    public boolean mouseReleased(net.minecraft.client.gui.Click click) {
+        double mouseX = click.x();
+        double mouseY = click.y();
+        int button = click.button();
+//#else
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+//#endif
         if (button == 0 && dragging) {
             dragging = false;
             if (!dragMoved) addAt(mouseX, mouseY);
             return true;
         }
+//#if mc129
+        return super.mouseReleased(click);
+//#else
         return super.mouseReleased(mouseX, mouseY, button);
+//#endif
     }
 
+//#if mc129
+    @Override
+    public boolean mouseDragged(net.minecraft.client.gui.Click click, double dx, double dy) {
+        double mouseX = click.x();
+        double mouseY = click.y();
+        int button = click.button();
+//#else
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+//#endif
         if (button == 0 && dragging) {
             if (Math.abs(mouseX - pressX) + Math.abs(mouseY - pressY) > 3) dragMoved = true;
             double p = ppb();
@@ -205,7 +237,11 @@ public final class FullMapScreen extends Screen {
             cz -= dy / p;
             return true;
         }
+//#if mc129
+        return super.mouseDragged(click, dx, dy);
+//#else
         return super.mouseDragged(mouseX, mouseY, button, dx, dy);
+//#endif
     }
 
     @Override
@@ -257,12 +293,21 @@ public final class FullMapScreen extends Screen {
     }
 
     @Override
+//#if mc129
+    public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
+        int keyCode = input.key();
+//#else
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+//#endif
         if (keyCode == GLFW.GLFW_KEY_N) {
             close();
             return true;
         }
+//#if mc129
+        return super.keyPressed(input);
+//#else
         return super.keyPressed(keyCode, scanCode, modifiers);
+//#endif
     }
 
     @Override

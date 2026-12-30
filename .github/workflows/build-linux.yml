@@ -6,7 +6,7 @@ on:
       release_tag:
         description: GitHub release tag to attach builds to
         required: true
-        default: 2.2.7D
+        default: 2.2.9
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -51,7 +51,7 @@ jobs:
 
       - name: Build Orange Visuals (1.21.8+)
         env:
-          MOD_TARGETS: '1.21.8'
+          MOD_TARGETS: '1.21.8,1.21.11'
         run: npm run build:mod
 
       - name: Verify every mod jar matches the sources
